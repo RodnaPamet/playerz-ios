@@ -85,6 +85,26 @@ so `…/api/v1` as the server makes every call `/api/v1/api/v1/…` and a 404.
 Plain `http://localhost` is allowed by App Transport Security; a device needs a
 tunnel.
 
+`PLAYERZ_STATS=training` opens Профил's «Тренировка», `PLAYERZ_TRAINING_SPORT=TENNIS`
+picks its sport, `PLAYERZ_DRILL=<id>` opens a drill, `PLAYERZ_DRILL_T=<seconds>`
+freezes its animation at that time, and `PLAYERZ_REDUCE_MOTION=1` forces Reduce
+Motion.
+
+Three things that trip a screenshot session:
+
+- A build with `CODE_SIGNING_ALLOWED=NO` cannot keep a session (the Keychain
+  write fails and sign-in says «Входът е невъзможен в момента»). Sign the Debug
+  build ad hoc instead: `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual` with no
+  team or profile.
+- The server allows 10 password sign-ins per address in 15 minutes, and a launch
+  with `PLAYERZ_EMAIL`/`PLAYERZ_PASSWORD` signs in again every time. Sign in
+  once, then launch without them.
+- `xcodebuild` needs `-skipPackagePluginValidation -skipMacroValidation`, or the
+  build stops at "Validate plug-in OpenAPIGenerator".
+
+The drills answer is cached by URLSession for an hour (`max-age=3600`), so after
+the server's drills change, clear the app's `Library/Caches` on the simulator.
+
 ## Not done yet
 
 No UI and no push registration yet. v1 is scoped to **discovery + booking, no

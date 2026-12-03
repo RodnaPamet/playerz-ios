@@ -74,13 +74,22 @@ enum DebugLaunch {
     /// `PLAYERZ_CHOOSE_LANGUAGE=en|bg`: chosen three seconds after launch, as
     /// the picker in «Профил» chooses it, to see the switch happen.
     static var chooseLanguage: String? { env["PLAYERZ_CHOOSE_LANGUAGE"] }
-    /// Профил (#95): «Мачове» (`PLAYERZ_STATS=matches`), a sport
+    /// Профил (#95): «Мачове» (`PLAYERZ_STATS=matches`; `training`, below), a sport
     /// (`PLAYERZ_STATS_SPORT=TENNIS`), the questionnaire open (`PLAYERZ_SURVEY=1`).
     static var statsMatches: Bool { env["PLAYERZ_STATS"] == "matches" }
     static var statsSport: String? { env["PLAYERZ_STATS_SPORT"] }
     static var survey: Bool { env["PLAYERZ_SURVEY"] == "1" }
     /// «Прогрес» scrolled to a section (`PLAYERZ_STATS_AT=performance|standing|sets|partners|rivals|activity`).
     static var statsAt: String? { env["PLAYERZ_STATS_AT"] }
+    /// «Тренировка» (#130): the chip (`PLAYERZ_STATS=training`), its sport
+    /// (`PLAYERZ_TRAINING_SPORT=TENNIS`), a drill open (`PLAYERZ_DRILL=<id>`,
+    /// or `first`), every drawing held at one time (`PLAYERZ_DRILL_T=<seconds>`)
+    /// and Reduce Motion on (`PLAYERZ_REDUCE_MOTION=1`), for screenshots.
+    static var statsTraining: Bool { env["PLAYERZ_STATS"] == "training" }
+    static var trainingSport: String? { env["PLAYERZ_TRAINING_SPORT"] }
+    static var drill: String? { env["PLAYERZ_DRILL"] }
+    static var drillTime: Double? { env["PLAYERZ_DRILL_T"].flatMap(Double.init) }
+    static var reduceMotion: Bool { env["PLAYERZ_REDUCE_MOTION"] == "1" }
     /// A venue opened at its court picker (`PLAYERZ_VENUE_AT=courts`).
     static var venueAt: String? { env["PLAYERZ_VENUE_AT"] }
     /// Every sport's drawn surface on one screen (`PLAYERZ_PITCHES=1`).
@@ -144,6 +153,11 @@ enum DebugLaunch {
     static let statsSport: String? = nil
     static let survey = false
     static let statsAt: String? = nil
+    static let statsTraining = false
+    static let trainingSport: String? = nil
+    static let drill: String? = nil
+    static let drillTime: Double? = nil
+    static let reduceMotion = false
     static let venueAt: String? = nil
     static let pitches = false
     static let pick: Int? = nil

@@ -17451,18 +17451,36 @@
         }
       }
     },
-    "stats.tabs": {
+    "stats.tab.training": {
+      "comment": "«Профил»: the third chip, the drills (#130).",
+      "extractionState": "manual",
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прогрес и мачове"
+            "value": "Тренировка"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Progress and matches"
+            "value": "Training"
+          }
+        }
+      }
+    },
+    "stats.tabs": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогрес, мачове и тренировка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress, matches and training"
           }
         }
       }
@@ -19847,6 +19865,570 @@
           "stringUnit": {
             "state": "translated",
             "value": "Withdraw"
+          }
+        }
+      }
+    },
+    "training.animation %@": {
+      "comment": "VoiceOver's name for a drill's animation; %@ is the drill's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анимация: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation: %@"
+          }
+        }
+      }
+    },
+    "training.empty.hint": {
+      "comment": "«Тренировка» for a sport without drills, under the title.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скоро ще има упражнения и за този спорт."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drills for this sport are coming soon."
+          }
+        }
+      }
+    },
+    "training.empty.title": {
+      "comment": "«Тренировка» for a sport without drills.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Още няма упражнения"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No drills yet"
+          }
+        }
+      }
+    },
+    "training.equipment.ball": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "топка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ball"
+          }
+        }
+      }
+    },
+    "training.equipment.balls": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key). Several tennis balls, or a basket of them.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "топки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "balls"
+          }
+        }
+      }
+    },
+    "training.equipment.cones": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "конуси"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cones"
+          }
+        }
+      }
+    },
+    "training.equipment.goal": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "врата"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "goal"
+          }
+        }
+      }
+    },
+    "training.equipment.hurdles": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "препятствия"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hurdles"
+          }
+        }
+      }
+    },
+    "training.equipment.ladder": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "координационна стълба"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agility ladder"
+          }
+        }
+      }
+    },
+    "training.equipment.net": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "мрежа"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "net"
+          }
+        }
+      }
+    },
+    "training.equipment.racket": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ракета"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "racket"
+          }
+        }
+      }
+    },
+    "training.equipment.target": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "мишена"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "target"
+          }
+        }
+      }
+    },
+    "training.equipment.wall": {
+      "comment": "«Тренировка»: what a drill needs, on its screen beside an icon (the server sends the key).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "стена"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wall"
+          }
+        }
+      }
+    },
+    "training.failed": {
+      "comment": "«Тренировка» when the drills did not load.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Упражненията не се заредиха."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drills didn’t load."
+          }
+        }
+      }
+    },
+    "training.goal": {
+      "comment": "A drill's screen: the section with what the drill trains.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цел"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal"
+          }
+        }
+      }
+    },
+    "training.level.easy": {
+      "comment": "«Тренировка»: how hard a drill is, in «8 мин · лесно» on its card.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "лесно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "easy"
+          }
+        }
+      }
+    },
+    "training.level.hard": {
+      "comment": "«Тренировка»: how hard a drill is, in «8 мин · лесно» on its card.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "трудно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hard"
+          }
+        }
+      }
+    },
+    "training.level.medium": {
+      "comment": "«Тренировка»: how hard a drill is, in «8 мин · лесно» on its card.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "средно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "medium"
+          }
+        }
+      }
+    },
+    "training.minutes %lld": {
+      "comment": "«Тренировка»: how long a drill takes, «8 мин».",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld мин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "training.minutes.spoken %lld": {
+      "comment": "«Тренировка»: how long a drill takes, as VoiceOver reads it.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld минута"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld минути"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "training.needs %@": {
+      "comment": "«Тренировка»: what a drill needs, as VoiceOver reads it; %@ is a list («топка и стена»).",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужно ти е: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You need: %@"
+          }
+        }
+      }
+    },
+    "training.partner": {
+      "comment": "«Тренировка»: the badge on a drill done with a partner.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С партньор"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a partner"
+          }
+        }
+      }
+    },
+    "training.pause": {
+      "comment": "A drill's screen: pauses the animation.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пауза"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "training.play": {
+      "comment": "A drill's screen: plays the animation.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пусни"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "training.safety": {
+      "comment": "A drill's screen: the safety note.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безопасност"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safety"
+          }
+        }
+      }
+    },
+    "training.slow": {
+      "comment": "A drill's screen: plays the animation at half speed.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бавно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slow"
+          }
+        }
+      }
+    },
+    "training.sport.subtitle": {
+      "comment": "«Тренировка»: under «Спорт» in the sheet that picks the drills' sport.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Избери спорт за упражненията."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a sport for your drills."
+          }
+        }
+      }
+    },
+    "training.steps": {
+      "comment": "A drill's screen: the numbered steps.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стъпки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        }
+      }
+    },
+    "training.tips": {
+      "comment": "A drill's screen: the tips.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Съвети"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tips"
+          }
+        }
+      }
+    },
+    "training.title": {
+      "comment": "«Тренировка»: the section over the drills.",
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Упражнения"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drills"
           }
         }
       }

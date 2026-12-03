@@ -25,7 +25,9 @@ let package = Package(
     ),
     .testTarget(
       name: "PlayerzAPITests",
-      dependencies: ["PlayerzAPI"]
+      dependencies: ["PlayerzAPI"],
+      // Captured JSON the tests read through #filePath (DrillMotionTests).
+      exclude: ["Fixtures"]
     ),
   ]
 )
