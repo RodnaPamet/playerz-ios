@@ -3,19 +3,28 @@ import SwiftUI
 
 /// Профил, the stats home (playerz-ios#95; owner 2026-11-13, from Courtly's
 /// Progress page: "a personal stat aficionado delight"). The sport on a pill
-/// in the header, «Прогрес» | «Мачове» under it, and everything the account
-/// can set behind the gear (`ProfileSettingsView`).
+/// in the header, «Прогрес» | «Мачове» | «Тренировка» under it (#130, owner
+/// 2026-12-03), and everything the account can set behind the gear
+/// (`ProfileSettingsView`).
 struct ProfileView: View {
     @Bindable var session: SessionModel
     @State private var model = StatsModel()
-    @State private var showing: Showing = DebugLaunch.statsMatches ? .matches : .progress
+    @State private var training = DrillsModel(picked: DebugLaunch.trainingSport)
+    @State private var showing: Showing = DebugLaunch.statsTraining ? .training
+        : DebugLaunch.statsMatches ? .matches : .progress
     /// A DEBUG launch for one of the settings screens opens them first.
     @State private var path: [Route] = DebugLaunch.profile == nil ? [] : [.settings]
     @State private var pickingSport = false
     @State private var surveying: SurveyTarget?
+    /// A DEBUG launch's drill (`PLAYERZ_DRILL`) is opened once, when the list is in.
+    @State private var debugDrillOpened = false
 
-    enum Showing: Hashable { case progress, matches }
-    enum Route: Hashable { case settings }
+    enum Showing: Hashable { case progress, matches, training }
+    enum Route: Hashable {
+        case settings
+        /// A drill of «Тренировка», by its id.
+        case drill(String)
+    }
 
     struct SurveyTarget: Identifiable {
         let survey: Components.Schemas.SkillSurvey
@@ -30,6 +39,13 @@ struct ProfileView: View {
                     StatsProgressView(model: model, session: session) { open($0) }
                 case .matches:
                     StatsMatchesView(model: model, session: session)
+                case .training:
+                    TrainingView(
+                        model: training,
+                        session: session,
+                        statsSport: model.shownSport,
+                        statsReady: model.phase != .loading
+                    )
                 }
             }
             .brandPage()
@@ -43,12 +59,26 @@ struct ProfileView: View {
                     BrandChip(String(localized: "stats.tab.matches"), isSelected: showing == .matches) {
                         showing = .matches
                     }
+                    BrandChip(String(localized: "stats.tab.training"), isSelected: showing == .training) {
+                        showing = .training
+                    }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(String(localized: "stats.tabs"))
             }
             .brandHeader(.title(String(localized: "profile.title"))) {
-                if let sport = model.shownSport {
+                // On «Тренировка» the pill is the training sport: the sports
+                // with drills, which «Прогрес» may not have.
+                if showing == .training {
+                    if let sport = training.sport {
+                        BrandHeaderPill(
+                            title: GameText.sport(sport),
+                            systemImage: GameSport.symbol(sport),
+                            showsChevron: training.sports.count > 1
+                        ) { pickingSport = true }
+                        .disabled(training.sports.count < 2)
+                    }
+                } else if let sport = model.shownSport {
                     BrandHeaderPill(
                         title: GameText.sport(sport),
                         systemImage: GameSport.symbol(sport),
@@ -62,10 +92,23 @@ struct ProfileView: View {
                 }
                 BrandHeaderActions(session: session)
             }
-            .navigationDestination(for: Route.self) { _ in
-                ProfileSettingsView(session: session)
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .settings:
+                    ProfileSettingsView(session: session)
+                case let .drill(id):
+                    if let item = training.drill(id) {
+                        DrillDetailView(item: item, sport: training.sport ?? "")
+                    }
+                }
             }
-            .brandSheet(isPresented: $pickingSport) { sportSheet }
+            .brandSheet(isPresented: $pickingSport) {
+                if showing == .training {
+                    TrainingSportSheet(model: training, isPresented: $pickingSport)
+                } else {
+                    sportSheet
+                }
+            }
             .sheet(item: $surveying) { target in
                 SkillSurveyView(survey: target.survey) { answers in
                     await model.submit(answers, sport: target.survey.sport, session)
@@ -85,6 +128,9 @@ struct ProfileView: View {
             if now == .matches { Task { await model.loadMatches(session) } }
         }
         .onChange(of: model.sport) { Task { await reload() } }
+        .onChange(of: training.phase) { _, phase in
+            if phase == .loaded { openDebugDrill() }
+        }
         // Back on this tab: a result entered elsewhere is in the figures.
         .onShellTabReturn { await reload() }
     }
@@ -96,6 +142,15 @@ struct ProfileView: View {
 
     private func open(_ survey: Components.Schemas.SkillSurvey) {
         surveying = SurveyTarget(survey: survey)
+    }
+
+    /// DEBUG only (`PLAYERZ_DRILL=<id>|first|last`): the drill open, for a screenshot.
+    private func openDebugDrill() {
+        guard !debugDrillOpened, let wanted = DebugLaunch.drill else { return }
+        let ids = training.drills.map(\.id)
+        guard let id = DebugLaunch.listed(wanted) ?? DebugLaunch.pick("drill", wanted, from: ids), ids.contains(id) else { return }
+        debugDrillOpened = true
+        path.append(.drill(id))
     }
 
     private var sportSheet: some View {

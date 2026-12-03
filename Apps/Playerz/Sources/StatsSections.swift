@@ -9,7 +9,6 @@ struct StatsSection<Content: View>: View {
     let systemImage: String
     var subtitle: String?
     let content: Content
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ title: String, systemImage: String, subtitle: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -20,25 +19,44 @@ struct StatsSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                // The icon gives way at the accessibility sizes, where the
-                // title needs the whole width not to break inside a word.
-                Group {
-                    if typeSize.isAccessibilitySize {
-                        Text(title)
-                    } else {
-                        Label(title, systemImage: systemImage)
-                    }
-                }
-                .font(Theme.Typography.sectionTitle)
-                // «Представяне» is one word: past this size it broke inside it.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                .accessibilityAddTraits(.isHeader)
-                if let subtitle {
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+            StatsSectionTitle(title, systemImage: systemImage, subtitle: subtitle)
+            BrandContentCard { content }
+        }
+    }
+}
+
+/// A section's icon and title, and a line under them: over a card
+/// (`StatsSection`), or over cards of its own («Упражнения», #130).
+struct StatsSectionTitle: View {
+    let title: String
+    let systemImage: String
+    var subtitle: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(_ title: String, systemImage: String, subtitle: String? = nil) {
+        self.title = title
+        self.systemImage = systemImage
+        self.subtitle = subtitle
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            // The icon gives way at the accessibility sizes, where the
+            // title needs the whole width not to break inside a word.
+            Group {
+                if typeSize.isAccessibilitySize {
+                    Text(title)
+                } else {
+                    Label(title, systemImage: systemImage)
                 }
             }
-            BrandContentCard { content }
+            .font(Theme.Typography.sectionTitle)
+            // «Представяне» is one word: past this size it broke inside it.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+            }
         }
     }
 }
