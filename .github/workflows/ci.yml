@@ -93,10 +93,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Which server spec to compare with. Always projectZ main, except on a
+      # pull request whose description names a server PR that is still OPEN
+      # ("Server: RodnaPamet/projectZ#739"): an app feature that needs a new
+      # endpoint is built against that branch while both wait to merge. A push
+      # to main always compares with projectZ main, so the app cannot land
+      # before the server does.
+      - name: Pick the server ref
+        id: server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          ref=main
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            n=$(printf '%s' "$PR_BODY" | grep -oiE 'server:[[:space:]]*RodnaPamet/projectZ#[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)
+            if [ -n "$n" ]; then
+              read -r state head <<<"$(gh api "repos/RodnaPamet/projectZ/pulls/$n" -q '.state + " " + .head.ref')"
+              if [ "$state" = "open" ]; then ref="$head"; echo "::notice::Comparing with the open server PR #$n ($head)."; fi
+            fi
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
       - name: Check out the server repo
         uses: actions/checkout@v4
         with:
           repository: RodnaPamet/projectZ
+          ref: ${{ steps.server.outputs.ref }}
           path: .server
 
       - name: The vendored spec must match the server's
@@ -127,9 +150,11 @@ jobs:
         # cried wolf three times in one day. Shapes, names, types, required
         # fields and paths are all still compared. `make regenerate` still
         # copies the prose, so the doc comments catch up with the next copy.
+        env:
+          SERVER_REF: ${{ steps.server.outputs.ref }}
         run: |
           python3 - <<'PY'
-          import json, sys
+          import json, os, sys
 
           # The vendored copy is the server's spec put through the rewrite the
           # generator needs (#6), so the comparison applies it too.
@@ -155,10 +180,10 @@ jobs:
           vendored = json.load(open('Sources/PlayerzAPI/openapi.json'))
 
           if server == vendored:
-              print('spec matches RodnaPamet/projectZ@main')
+              print('spec matches RodnaPamet/projectZ@' + os.environ['SERVER_REF'])
               sys.exit(0)
           if shape(server) == shape(vendored):
-              print('::notice::Only prose differs from RodnaPamet/projectZ@main; `make regenerate` will copy it.')
+              print('::notice::Only prose differs from RodnaPamet/projectZ@' + os.environ['SERVER_REF'] + '; `make regenerate` will copy it.')
               sys.exit(0)
 
           print('::error::The vendored OpenAPI spec is out of date. Run `make regenerate` and commit.')
