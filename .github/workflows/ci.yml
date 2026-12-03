@@ -50,7 +50,10 @@ jobs:
     # as a failed TestFlight upload after the merge.
     name: The app compiles in Release
     runs-on: macos-15
-    timeout-minutes: 30
+    # A clean Release build on a hosted macOS runner took 27–29 minutes by
+    # late November 2026; the drills (#130) pushed it past the old 30-minute
+    # limit, and the job was cancelled, not failed. 50 leaves room to grow.
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: Apps/Playerz
