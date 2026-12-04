@@ -273,7 +273,7 @@ final class SessionModel {
         assistantRefused = false
         // This phone's token, if notifications are allowed, now belongs to
         // this account (#12).
-        await PushRegistrar.shared.refreshIfAllowed(self)
+        await PushRegistrar.shared.enable(self)
         await refreshModules()
     }
 

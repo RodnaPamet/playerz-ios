@@ -6,18 +6,14 @@ import UserNotifications
 
 /// Registers this device for push, and tells the server about it.
 ///
-/// ═══ WHEN IT ASKS, AND WHY NOT AT LAUNCH ═══
+/// ═══ WHEN IT ASKS: AT THE FIRST SIGNED-IN LAUNCH (owner, 2026-12-04) ═══
 ///
-/// iOS gives an app ONE chance at the permission prompt. Deny it and the app
-/// cannot ask again — the user has to find it in Settings, which almost nobody
-/// does. Asking on first launch, before anything has happened, is therefore the
-/// expensive mistake: it spends the single prompt at the moment the user has
-/// least reason to say yes.
-///
-/// So it asks after a booking succeeds, when "we'll tell you before it starts"
-/// is an obvious offer rather than an abstract one, and behind our own dialog
-/// first — a "not now" there is recoverable, a "Don't Allow" from the system is
-/// not.
+/// Notifications are on by default: the first time the app runs signed in,
+/// iOS's own prompt appears, and an allowed phone is registered at once, so a
+/// new message or a confirmed booking reaches it. It used to ask only after a
+/// first booking, behind our own dialog, which left most phones unregistered.
+/// iOS shows the prompt once; after that the answer lives in Settings, and the
+/// booking-time offer (VenueDetailView) only appears while nobody has answered.
 ///
 /// ═══ THE ENVIRONMENT IS DERIVED FROM THE BUILD ═══
 ///
@@ -66,15 +62,19 @@ final class PushRegistrar {
 
     private weak var session: SessionModel?
 
-    /// At launch, once signed in: if notifications are already allowed, ask
-    /// Apple for the token again (the usual iOS practice; it is the same token
-    /// unless Apple changed it). Without this the token lives only from a
-    /// booking to the app's next launch, and signing out after a relaunch could
-    /// not remove this phone's registration (#12).
-    func refreshIfAllowed(_ session: SessionModel) async {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        else { return }
+    /// At launch and at sign-in: asks iOS the first time (on by default, owner
+    /// 2026-12-04), and whenever notifications are allowed asks Apple for the
+    /// token again (the usual iOS practice; it is the same token unless Apple
+    /// changed it), so the server has this phone for this account. Signing out
+    /// after a relaunch can then remove this phone's registration (#12).
+    func enable(_ session: SessionModel) async {
+        let center = UNUserNotificationCenter.current()
+        var status = await center.notificationSettings().authorizationStatus
+        if status == .notDetermined {
+            let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+            status = granted ? .authorized : .denied
+        }
+        guard status == .authorized || status == .provisional else { return }
         self.session = session
         UIApplication.shared.registerForRemoteNotifications()
     }

@@ -41,7 +41,7 @@ struct PlayerzApp: App {
                         try? await Task.sleep(for: .seconds(3))
                         await session.chooseLanguage(AppLanguage.code(for: code))
                     }
-                    if session.state == .signedIn { await PushRegistrar.shared.refreshIfAllowed(session) }
+                    if session.state == .signedIn { await PushRegistrar.shared.enable(session) }
                 }
         }
     }
