@@ -15,7 +15,7 @@ jobs:
     # macOS, not ubuntu: the client is built by a SwiftPM plugin and the tests
     # use Swift Testing, which ships inside Xcode's MacOSX platform rather than
     # the open-source toolchain.
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
 
     steps:
@@ -25,9 +25,15 @@ jobs:
         # `make` exports DEVELOPER_DIR only if it is not already set, so this
         # decides the toolchain for the whole job.
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer || \
-            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$NEWEST" ] || NEWEST=/Applications/Xcode.app
+          # App Store Connect wants the iOS 27 SDK (owner 2026-12-06: Apple flagged
+          # a build made with 26.2). Never archive with an older one again.
+          SDK=$(DEVELOPER_DIR="$NEWEST/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $SDK"
+          [ "${SDK%%.*}" -ge 27 ] || { echo "::error::iOS SDK $SDK is older than 27: this runner image has no Xcode 27"; exit 1; }
+          sudo xcode-select -s "$NEWEST/Contents/Developer"
+          echo "DEVELOPER_DIR=$NEWEST/Contents/Developer" >> "$GITHUB_ENV"
           swift --version
 
       - name: Cache SwiftPM
@@ -49,7 +55,7 @@ jobs:
     # package; a Release-only error (DebugLaunch.sport, #105) first showed up
     # as a failed TestFlight upload after the merge.
     name: The app compiles in Release
-    runs-on: macos-15
+    runs-on: macos-26
     # A clean Release build on a hosted macOS runner took 27–29 minutes by
     # late November 2026; the drills (#130) pushed it past the old 30-minute
     # limit, and the job was cancelled, not failed. 50 leaves room to grow.
@@ -64,10 +70,15 @@ jobs:
       # runner. An older one reports Sendable errors the archive never sees.
       - name: Select Xcode
         run: |
-          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           [ -n "$NEWEST" ] || NEWEST=/Applications/Xcode.app
           echo "DEVELOPER_DIR=$NEWEST/Contents/Developer" >> "$GITHUB_ENV"
           echo "Selected: $NEWEST"
+          # App Store Connect wants the iOS 27 SDK (owner 2026-12-06: Apple flagged
+          # a build made with 26.2). Never archive with an older one again.
+          SDK=$(DEVELOPER_DIR="$NEWEST/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $SDK"
+          [ "${SDK%%.*}" -ge 27 ] || { echo "::error::iOS SDK $SDK is older than 27: this runner image has no Xcode 27"; exit 1; }
 
       - name: Install XcodeGen
         run: brew install xcodegen
