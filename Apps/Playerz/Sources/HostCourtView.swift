@@ -2,9 +2,11 @@ import PlayerzAPI
 import SwiftUI
 
 /// The court on «Търсене на играчи» when the booker hosts the game (owner
-/// 2026-12-06): the reservation's players on their sides, then every place
-/// still empty. A «+» on an empty place adds a friend or posts the place as
-/// free in Игри; a free place, tapped, is taken back.
+/// 2026-12-06): the reservation's players on their sides, the places held for
+/// players invited by name (projectZ#742), then every place still empty. A «+»
+/// on an empty place opens «Добави в играта» (circle, recent, search, or a free
+/// place in Игри); a free place, tapped, is taken back; a held one offers to
+/// take the invitation back.
 ///
 /// The places fill the left side first and then the right, as GameCourtView
 /// does, so a doubles court shows its four corners.
@@ -12,30 +14,32 @@ struct HostCourtView: View {
     let sport: String
     let capacity: Int
     let players: [Components.Schemas.BookingPlayer]
+    /// Players invited by name who have not answered: each holds a place.
+    let invited: [Components.Schemas.InvitedPlayer]
     /// Places posted as free in Игри (drawn after the players).
     let vacant: Int
-    /// Whether another place may still be posted as free.
-    let canPostMore: Bool
     let picture: (String?) -> URL?
-    let addFriend: () -> Void
-    let postVacant: () -> Void
+    let add: () -> Void
     let takeBack: () -> Void
+    let cancelInvite: (Components.Schemas.InvitedPlayer) -> Void
 
     @ScaledMetric(relativeTo: .body) private var seatBase: CGFloat = 52
-    @State private var askingAbout: Int?
 
     private enum Seat: Hashable {
         case player(Int)
+        case invited(Int)
         case vacant(Int)
         case empty(Int)
     }
 
     private var seats: [Seat] {
         let filled = players.count
-        let total = max(capacity, filled + vacant)
+        let held = filled + invited.count
+        let total = max(capacity, held + vacant)
         return (0..<total).map { i in
             if i < filled { return .player(i) }
-            if i < filled + vacant { return .vacant(i) }
+            if i < held { return .invited(i - filled) }
+            if i < held + vacant { return .vacant(i) }
             return .empty(i)
         }
     }
@@ -111,10 +115,12 @@ struct HostCourtView: View {
             .buttonStyle(.brandCard)
             .accessibilityLabel(String(localized: "hostGame.seat.vacant"))
             .accessibilityHint(String(localized: "hostGame.seat.vacant.hint"))
-        case .empty(let i):
-            Button {
-                askingAbout = i
-            } label: {
+        case .invited(let i):
+            HostInvitedSeat(invited: invited[i], seat: seat, picture: picture) {
+                cancelInvite(invited[i])
+            }
+        case .empty:
+            Button(action: add) {
                 VStack(spacing: 4) {
                     Circle()
                         .strokeBorder(Theme.Palette.onHeader, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
@@ -128,17 +134,6 @@ struct HostCourtView: View {
             }
             .buttonStyle(.brandCard)
             .accessibilityLabel(String(localized: "hostGame.seat.empty"))
-            .confirmationDialog(
-                String(localized: "hostGame.seat.empty"),
-                isPresented: Binding(get: { askingAbout == i }, set: { if !$0 { askingAbout = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button(String(localized: "hostGame.addFriend")) { addFriend() }
-                if canPostMore {
-                    Button(String(localized: "hostGame.postVacant")) { postVacant() }
-                }
-                Button(String(localized: "hostGame.cancel"), role: .cancel) {}
-            }
         }
     }
 

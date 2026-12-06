@@ -117,7 +117,7 @@ final class SessionModel {
     /// Whether `link` is a whole tab rather than one screen.
     func isTab(_ link: AppLink) -> Bool {
         switch link {
-        case .bookings, .messages, .games, .sport, .circle: true
+        case .bookings, .messages, .games, .sport, .circle, .invitations: true
         case .booking, .conversation: false
         }
     }
@@ -126,7 +126,8 @@ final class SessionModel {
     /// module the server has off opens nothing (#16).
     func open(_ link: AppLink) {
         switch link {
-        case .bookings: requestedTab = .bookings
+        // An invitation to a game waits on top of «Предстоящи».
+        case .bookings, .invitations: requestedTab = .bookings
         case .messages: if modules.messaging { requestedTab = .messages }
         case .games: if modules.openPlay { requestedTab = .games }
         // The fact of the week: «Начало» on that sport's clubs.

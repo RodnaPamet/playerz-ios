@@ -4,6 +4,8 @@ import SwiftUI
 /// Резервации (projectZ#167): the caller's bookings at every club, as the
 /// web's tab has them (#359): «Предстоящи», soonest first, and «Минали»,
 /// newest first. Bookings the caller was added to are here too (#358).
+/// Above «Предстоящи», the invitations to games waiting for an answer
+/// (projectZ#742).
 struct MyBookingsView: View {
     @Bindable var session: SessionModel
 
@@ -16,6 +18,7 @@ struct MyBookingsView: View {
     @State private var pendingCancel: Components.Schemas.MyBooking?
     @State private var confirmingCancel = false
     @State private var banner: (text: String, isError: Bool)?
+    @State private var invitations = GameInvitationsModel()
     /// A DEBUG launch can open a booking's game straight away (DebugLaunch).
     /// `first` or `last` stands for a booking listed, once the list is in.
     @State private var debugGame: String? = DebugLaunch.listed(DebugLaunch.bookingGame)
@@ -84,7 +87,7 @@ struct MyBookingsView: View {
                 Button(String(localized: "venues.retry")) { Task { await load() } }
                     .buttonStyle(.brandSecondary(fullWidth: false))
             }
-        case .loaded where items.isEmpty:
+        case .loaded where items.isEmpty && shownInvitations.isEmpty:
             BrandEmptyState(
                 systemImage: "calendar",
                 title: emptyTitle
@@ -99,6 +102,9 @@ struct MyBookingsView: View {
                                 .foregroundStyle(banner.isError ? Theme.Palette.danger : Color.primary)
                         }
                     }
+                    if !shownInvitations.isEmpty {
+                        GameInvitationsSection(model: invitations, session: session, accepted: reload)
+                    }
                     ForEach(items, id: \.id) { booking in
                         card(booking)
                             .onAppear {
@@ -111,6 +117,15 @@ struct MyBookingsView: View {
             }
             .refreshable { await load() }
         }
+    }
+
+    /// Invitations wait on «Предстоящи» only: they are games still to come.
+    private var shownInvitations: [Components.Schemas.MyGameInvitation] {
+        when == .upcoming ? invitations.items : []
+    }
+
+    private func reload() {
+        Task { await load() }
     }
 
     private var emptyTitle: String {
@@ -208,6 +223,7 @@ struct MyBookingsView: View {
             phase = .failed
             return
         }
+        if when == .upcoming { await invitations.load(session) }
         do {
             let page = try await client.listMyBookings(.init(query: .init(when: when))).ok.body.json.data
             items = page.items

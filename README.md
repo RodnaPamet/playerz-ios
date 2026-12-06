@@ -92,6 +92,8 @@ Motion.
 
 `PLAYERZ_STATS=circle` opens «Кръг», `PLAYERZ_CIRCLE_SEARCH=<name>` its search to
 add with that name typed, and `PLAYERZ_CIRCLE_PLAYER=<user id>` a player's card.
+`PLAYERZ_BOOKING_GAME=<id>` with `PLAYERZ_ADD_TO_GAME=circle|recent|search|vacant`
+opens «Добави в играта» over the hosted game, on that tab.
 
 Three things that trip a screenshot session:
 

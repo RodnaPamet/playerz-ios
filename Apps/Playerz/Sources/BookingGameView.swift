@@ -7,8 +7,10 @@ import SwiftUI
 ///
 /// The booker hosts it on the court (owner 2026-12-06): the reservation's
 /// sport, club and hour on top, its players drawn on the court, and a «+» on
-/// every empty place to add a friend or post the place as free in Игри. The
-/// places posted are the spots the game asks for.
+/// every empty place: «Добави в играта» adds from the circle or the recent
+/// players, invites anybody found by name (their place held, projectZ#742), or
+/// posts the place as free in Игри. The places posted are the spots the game
+/// asks for.
 struct BookingGameView: View {
     let bookingId: String
     @Bindable var session: SessionModel
@@ -18,7 +20,7 @@ struct BookingGameView: View {
     @State private var booking: Components.Schemas.MyBookingDetail?
     /// Who is on the booking already, the court's capacity, the invite links.
     @State private var standing: Components.Schemas.BookingParticipants?
-    @State private var inviting = false
+    @State private var inviting = DebugLaunch.addToGame != nil
     @State private var failed = false
     @State private var busy = false
     @State private var problem: String?
@@ -49,11 +51,12 @@ struct BookingGameView: View {
         .brandHeader(.back(String(localized: "bookingGame.title")))
         .task { await load() }
         .brandSheet(isPresented: $inviting, detents: [.medium, .large], onDismiss: { Task { await load() } }) {
-            InvitePlayersView(
+            AddToGameSheet(
                 bookingId: bookingId,
-                spotsLeft: standing?.spotsLeft ?? 0,
-                liveLinks: standing?.liveInviteLinks ?? 0,
-                session: session
+                freePlaces: max(0, (standing?.spotsLeft ?? 0) - spots),
+                canPostVacant: canPostMore,
+                session: session,
+                postVacant: postVacant
             )
         }
         .onChange(of: problem) { _, text in
@@ -112,12 +115,12 @@ struct BookingGameView: View {
                         sport: g.sport,
                         capacity: standing.capacity,
                         players: standing.players,
+                        invited: standing.invited ?? [],
                         vacant: spots,
-                        canPostMore: spots < maxVacant(g, standing),
                         picture: { session.mediaURL($0) },
-                        addFriend: { inviting = true },
-                        postVacant: { spots = min(spots + 1, maxVacant(g, standing)) },
-                        takeBack: { spots = max(spots - 1, 0) }
+                        add: { inviting = true },
+                        takeBack: { spots = max(spots - 1, 0) },
+                        cancelInvite: { invite in Task { await cancel(invite) } }
                     )
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -185,9 +188,34 @@ struct BookingGameView: View {
     }
 
     /// The places that may be posted: what the server allows, and no more than
-    /// the court has left after the players already on it.
+    /// the court has left after the players on it and the places held for
+    /// invitations.
     private func maxVacant(_ g: Components.Schemas.BookingGame, _ s: Components.Schemas.BookingParticipants) -> Int {
-        max(0, min(g.maxSpots, s.capacity - s.players.count))
+        max(0, min(g.maxSpots, s.capacity - s.players.count - (s.invited?.count ?? 0)))
+    }
+
+    private var canPostMore: Bool {
+        guard let game, let standing else { return false }
+        return spots < maxVacant(game, standing)
+    }
+
+    private func postVacant() {
+        guard let game, let standing else { return }
+        spots = min(spots + 1, maxVacant(game, standing))
+    }
+
+    /// Takes an invitation back: its place is free again.
+    private func cancel(_ invite: Components.Schemas.InvitedPlayer) async {
+        guard let client = await session.client() else { return }
+        let response = try? await client.cancelGameInvitation(
+            path: .init(id: bookingId, invitationId: invite.invitationId)
+        )
+        if case .ok = response {
+            problem = nil
+        } else {
+            problem = InvitationText.error(response.flatMap { apiErrorCode($0) })
+        }
+        await load()
     }
 
     private var levelsInOrder: Bool {
