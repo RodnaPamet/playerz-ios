@@ -90,6 +90,9 @@ picks its sport, `PLAYERZ_DRILL=<id>` opens a drill, `PLAYERZ_DRILL_T=<seconds>`
 freezes its animation at that time, and `PLAYERZ_REDUCE_MOTION=1` forces Reduce
 Motion.
 
+`PLAYERZ_STATS=circle` opens «Кръг», `PLAYERZ_CIRCLE_SEARCH=<name>` its search to
+add with that name typed, and `PLAYERZ_CIRCLE_PLAYER=<user id>` a player's card.
+
 Three things that trip a screenshot session:
 
 - A build with `CODE_SIGNING_ALLOWED=NO` cannot keep a session (the Keychain

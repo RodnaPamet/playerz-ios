@@ -87,6 +87,12 @@ enum DebugLaunch {
     /// and Reduce Motion on (`PLAYERZ_REDUCE_MOTION=1`), for screenshots.
     static var statsTraining: Bool { env["PLAYERZ_STATS"] == "training" }
     static var trainingSport: String? { env["PLAYERZ_TRAINING_SPORT"] }
+    /// «Кръг» (#134): the chip (`PLAYERZ_STATS=circle`), the search to add
+    /// open on it (`PLAYERZ_CIRCLE_SEARCH=<name>`), or a player's card
+    /// (`PLAYERZ_CIRCLE_PLAYER=<user id>`).
+    static var statsCircle: Bool { env["PLAYERZ_STATS"] == "circle" }
+    static var circleSearch: String? { env["PLAYERZ_CIRCLE_SEARCH"] }
+    static var circlePlayer: String? { env["PLAYERZ_CIRCLE_PLAYER"] }
     static var drill: String? { env["PLAYERZ_DRILL"] }
     static var drillTime: Double? { env["PLAYERZ_DRILL_T"].flatMap(Double.init) }
     static var reduceMotion: Bool { env["PLAYERZ_REDUCE_MOTION"] == "1" }
@@ -158,6 +164,9 @@ enum DebugLaunch {
     static let statsAt: String? = nil
     static let statsTraining = false
     static let trainingSport: String? = nil
+    static let statsCircle = false
+    static let circleSearch: String? = nil
+    static let circlePlayer: String? = nil
     static let drill: String? = nil
     static let drillTime: Double? = nil
     static let reduceMotion = false

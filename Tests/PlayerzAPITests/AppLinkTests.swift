@@ -35,6 +35,7 @@ struct AppLinkTests {
         #expect(AppLink(href: nil, refType: "booking", refId: "b1") == .booking("b1"))
         #expect(AppLink(href: "/tournaments/t1", refType: "conversation", refId: "c1") == .conversation("c1"))
         #expect(AppLink(href: nil, refType: "tournament", refId: "t1") == nil)
+        #expect(AppLink(href: nil, refType: "circle", refId: "r1") == .circle)
         #expect(AppLink(href: "/me/bookings/b2", refType: "booking", refId: "b1") == .booking("b2"))
     }
 }
