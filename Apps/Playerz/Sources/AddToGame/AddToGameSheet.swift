@@ -20,11 +20,17 @@ struct AddToGameSheet: View {
     enum Tab: Hashable { case circle, recent, search, vacant }
 
     @Environment(\.dismiss) private var dismiss
-    @State private var tab: Tab = switch DebugLaunch.addToGame {
-    case "recent": .recent
-    case "search": .search
-    case "vacant": .vacant
-    default: .circle
+    @State private var tab: Tab = Self.firstTab
+
+    /// «Кръг», or a DEBUG launch's tab (`PLAYERZ_ADD_TO_GAME`). A function, not
+    /// a `switch` in the initializer: Xcode 27's `@State` macro refuses that.
+    private static var firstTab: Tab {
+        switch DebugLaunch.addToGame {
+        case "recent": .recent
+        case "search": .search
+        case "vacant": .vacant
+        default: .circle
+        }
     }
     @State private var model = AddToGameModel()
 
