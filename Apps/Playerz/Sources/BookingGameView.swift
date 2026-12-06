@@ -4,17 +4,28 @@ import SwiftUI
 /// Open play on one of the caller's bookings (#510): the booker opens, changes
 /// or closes the game and answers each request; anyone else on the booking
 /// sees their own request.
+///
+/// The booker hosts it on the court (owner 2026-12-06): the reservation's
+/// sport, club and hour on top, its players drawn on the court, and a «+» on
+/// every empty place to add a friend or post the place as free in Игри. The
+/// places posted are the spots the game asks for.
 struct BookingGameView: View {
     let bookingId: String
     @Bindable var session: SessionModel
 
     @State private var game: Components.Schemas.BookingGame?
+    /// The reservation, for its sport, club and hour.
+    @State private var booking: Components.Schemas.MyBookingDetail?
+    /// Who is on the booking already, the court's capacity, the invite links.
+    @State private var standing: Components.Schemas.BookingParticipants?
+    @State private var inviting = false
     @State private var failed = false
     @State private var busy = false
     @State private var problem: String?
 
-    // The form, filled from the game when there is one.
-    @State private var spots = 1
+    // The form, filled from the game when there is one. `spots` is the places
+    // posted as free on the court: none until the booker taps a «+».
+    @State private var spots = 0
     @State private var levelMin: Int?
     @State private var levelMax: Int?
     @State private var note = ""
@@ -37,6 +48,14 @@ struct BookingGameView: View {
         .navigationTitle(String(localized: "bookingGame.title"))
         .brandHeader(.back(String(localized: "bookingGame.title")))
         .task { await load() }
+        .brandSheet(isPresented: $inviting, detents: [.medium, .large], onDismiss: { Task { await load() } }) {
+            InvitePlayersView(
+                bookingId: bookingId,
+                spotsLeft: standing?.spotsLeft ?? 0,
+                liveLinks: standing?.liveInviteLinks ?? 0,
+                session: session
+            )
+        }
         .onChange(of: problem) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }
@@ -76,10 +95,39 @@ struct BookingGameView: View {
         }
         .brandListRow()
         if g.canOpen && g.maxSpots > 0 {
-            Section {
-                Stepper(value: $spots, in: 1...max(1, g.maxSpots)) {
-                    Text(String(localized: "bookingGame.spots \(spots)"))
+            if let booking {
+                Section {
+                    LabeledContent(String(localized: "hostGame.sport"), value: GameText.sport(g.sport))
+                    LabeledContent(String(localized: "hostGame.club"), value: "\(booking.venue.name) · \(booking.resource.name)")
+                    LabeledContent(
+                        String(localized: "hostGame.when"),
+                        value: "\(GameText.day(booking.startTs, timezone: booking.venue.timezone)) · \(GameText.hours(booking.startTs, booking.endTs, timezone: booking.venue.timezone))"
+                    )
                 }
+                .brandListRow()
+            }
+            if let standing {
+                Section {
+                    HostCourtView(
+                        sport: g.sport,
+                        capacity: standing.capacity,
+                        players: standing.players,
+                        vacant: spots,
+                        canPostMore: spots < maxVacant(g, standing),
+                        picture: { session.mediaURL($0) },
+                        addFriend: { inviting = true },
+                        postVacant: { spots = min(spots + 1, maxVacant(g, standing)) },
+                        takeBack: { spots = max(spots - 1, 0) }
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } footer: {
+                    Text(spots == 0
+                         ? String(localized: "hostGame.hint")
+                         : String(localized: "bookingGame.spots \(spots)"))
+                }
+            }
+            Section {
                 Picker(String(localized: "bookingGame.levelMin"), selection: $levelMin) {
                     Text(String(localized: "games.level.any")).tag(Int?.none)
                     ForEach(1...7, id: \.self) { Text("\($0)").tag(Optional($0)) }
@@ -100,7 +148,7 @@ struct BookingGameView: View {
                     Task { await open() }
                 }
                 .buttonStyle(.brandPrimary)
-                .disabled(busy || note.count > 280 || !levelsInOrder)
+                .disabled(busy || spots < 1 || note.count > 280 || !levelsInOrder)
             }
             .bareListRow()
         }
@@ -136,6 +184,12 @@ struct BookingGameView: View {
         .brandListRow()
     }
 
+    /// The places that may be posted: what the server allows, and no more than
+    /// the court has left after the players already on it.
+    private func maxVacant(_ g: Components.Schemas.BookingGame, _ s: Components.Schemas.BookingParticipants) -> Int {
+        max(0, min(g.maxSpots, s.capacity - s.players.count))
+    }
+
     private var levelsInOrder: Bool {
         guard let lo = levelMin, let hi = levelMax else { return true }
         return lo <= hi
@@ -147,7 +201,12 @@ struct BookingGameView: View {
             return
         }
         do {
-            let fresh = try await client.getBookingGame(path: .init(id: bookingId)).ok.body.json.data
+            async let gameRead = client.getBookingGame(path: .init(id: bookingId)).ok.body.json.data
+            async let standingRead = try? client.listBookingParticipants(path: .init(id: bookingId)).ok.body.json.data
+            async let bookingRead = try? client.getMyBooking(path: .init(id: bookingId)).ok.body.json.data
+            let fresh = try await gameRead
+            standing = await standingRead ?? standing
+            booking = await bookingRead ?? booking
             show(fresh)
             failed = false
         } catch {
@@ -158,13 +217,13 @@ struct BookingGameView: View {
     /// The game as the server has it now, and the form from it.
     private func show(_ fresh: Components.Schemas.BookingGame) {
         game = fresh
-        if let open = fresh.game {
-            spots = max(1, min(open.spotsLeft, fresh.maxSpots))
+        if let open = fresh.game, open.open {
+            spots = max(0, min(open.spotsLeft, fresh.maxSpots))
             levelMin = open.levelMin
             levelMax = open.levelMax
             note = open.note ?? ""
         } else {
-            spots = max(1, min(spots, fresh.maxSpots))
+            spots = max(0, min(spots, fresh.maxSpots))
         }
     }
 

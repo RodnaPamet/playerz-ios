@@ -120,6 +120,9 @@ enum DebugLaunch {
     /// club bookings), `requests` (the inbox on «Заявки»). Nothing is sent.
     static var open: String? { env["PLAYERZ_OPEN"] }
     static var search: String? { env["PLAYERZ_SEARCH"] }
+    /// `PLAYERZ_NO_PUSH_PROMPT=1`: the first signed-in launch does not ask for
+    /// notifications, so a screenshot is not covered by iOS's prompt.
+    static var noPushPrompt: Bool { env["PLAYERZ_NO_PUSH_PROMPT"] == "1" }
     #else
     static let credentials: (email: String, password: String)? = nil
     static let tab: Tab? = nil
@@ -172,6 +175,7 @@ enum DebugLaunch {
     static let bookingsCancelled = false
     static let open: String? = nil
     static let search: String? = nil
+    static let noPushPrompt = false
     #endif
 
     /// An id from the environment, or nil for `first` or `last`: that one is
