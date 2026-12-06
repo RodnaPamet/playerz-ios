@@ -70,6 +70,7 @@ final class PushRegistrar {
     func enable(_ session: SessionModel) async {
         let center = UNUserNotificationCenter.current()
         var status = await center.notificationSettings().authorizationStatus
+        if status == .notDetermined, DebugLaunch.noPushPrompt { return }
         if status == .notDetermined {
             let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
             status = granted ? .authorized : .denied
