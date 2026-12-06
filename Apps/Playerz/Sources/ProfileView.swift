@@ -3,27 +3,35 @@ import SwiftUI
 
 /// Профил, the stats home (playerz-ios#95; owner 2026-11-13, from Courtly's
 /// Progress page: "a personal stat aficionado delight"). The sport on a pill
-/// in the header, «Прогрес» | «Мачове» | «Тренировка» under it (#130, owner
-/// 2026-12-03), and everything the account can set behind the gear
-/// (`ProfileSettingsView`).
+/// in the header, «Прогрес» | «Мачове» | «Тренировка» (#130, owner
+/// 2026-12-03) | «Кръг» (#134, owner 2026-12-06) under it, and everything the
+/// account can set behind the gear (`ProfileSettingsView`).
 struct ProfileView: View {
     @Bindable var session: SessionModel
     @State private var model = StatsModel()
     @State private var training = DrillsModel(picked: DebugLaunch.trainingSport)
-    @State private var showing: Showing = DebugLaunch.statsTraining ? .training
+    @State private var circle = CircleModel()
+    @State private var showing: Showing = DebugLaunch.statsCircle ? .circle
+        : DebugLaunch.statsTraining ? .training
         : DebugLaunch.statsMatches ? .matches : .progress
     /// A DEBUG launch for one of the settings screens opens them first.
-    @State private var path: [Route] = DebugLaunch.profile == nil ? [] : [.settings]
+    @State private var path: [Route] = DebugLaunch.profile != nil ? [.settings]
+        : DebugLaunch.circleSearch != nil ? [.circleSearch]
+        : DebugLaunch.circlePlayer.map { [.player($0)] } ?? []
     @State private var pickingSport = false
     @State private var surveying: SurveyTarget?
     /// A DEBUG launch's drill (`PLAYERZ_DRILL`) is opened once, when the list is in.
     @State private var debugDrillOpened = false
 
-    enum Showing: Hashable { case progress, matches, training }
+    enum Showing: Hashable { case progress, matches, training, circle }
     enum Route: Hashable {
         case settings
         /// A drill of «Тренировка», by its id.
         case drill(String)
+        /// «Кръг»'s search to add a player.
+        case circleSearch
+        /// A player's card, from «Кръг», by their id.
+        case player(String)
     }
 
     struct SurveyTarget: Identifiable {
@@ -46,6 +54,8 @@ struct ProfileView: View {
                         statsSport: model.shownSport,
                         statsReady: model.phase != .loading
                     )
+                case .circle:
+                    CircleView(model: circle, session: session)
                 }
             }
             .brandPage()
@@ -62,6 +72,9 @@ struct ProfileView: View {
                     BrandChip(String(localized: "stats.tab.training"), isSelected: showing == .training) {
                         showing = .training
                     }
+                    BrandChip(String(localized: "stats.tab.circle"), isSelected: showing == .circle) {
+                        showing = .circle
+                    }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(String(localized: "stats.tabs"))
@@ -69,7 +82,10 @@ struct ProfileView: View {
             .brandHeader(.title(String(localized: "profile.title"))) {
                 // On «Тренировка» the pill is the training sport: the sports
                 // with drills, which «Прогрес» may not have.
-                if showing == .training {
+                // «Кръг» is the same in every sport: no pill.
+                if showing == .circle {
+                    EmptyView()
+                } else if showing == .training {
                     if let sport = training.sport {
                         BrandHeaderPill(
                             title: GameText.sport(sport),
@@ -100,6 +116,11 @@ struct ProfileView: View {
                     if let item = training.drill(id) {
                         DrillDetailView(item: item, sport: training.sport ?? "")
                     }
+                case .circleSearch:
+                    CircleSearchView(model: circle, session: session)
+                case let .player(id):
+                    // «Пиши» opens the conversation over the tabs, as a notice's does.
+                    PlayerCardView(userId: id, session: session) { session.open(.conversation($0)) }
                 }
             }
             .brandSheet(isPresented: $pickingSport) {
@@ -130,6 +151,14 @@ struct ProfileView: View {
         .onChange(of: model.sport) { Task { await reload() } }
         .onChange(of: training.phase) { _, phase in
             if phase == .loaded { openDebugDrill() }
+        }
+        // A close-circle notice: «Кръг», on its first page.
+        .onChange(of: session.circleRequested, initial: true) { _, asked in
+            guard asked else { return }
+            session.circleRequested = false
+            showing = .circle
+            path = []
+            Task { await circle.load(session) }
         }
         // Back on this tab: a result entered elsewhere is in the figures.
         .onShellTabReturn { await reload() }

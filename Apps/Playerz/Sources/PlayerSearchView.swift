@@ -93,7 +93,7 @@ struct PlayerSearchView: View {
 
 /// The name to search for, on the page under the band: a rounded field with
 /// a magnifier, and a clear button once something is typed.
-private struct PlayerSearchField: View {
+struct PlayerSearchField: View {
     @Binding var query: String
 
     var body: some View {
@@ -127,13 +127,15 @@ private struct PlayerSearchField: View {
     }
 }
 
-/// A player's public card (#375): name and levels, never a contact, and «Пиши».
+/// A player's public card (#375): name and levels, never a contact, «Пиши»,
+/// and where the person stands with them in «Близък кръг» (#134).
 struct PlayerCardView: View {
     let userId: String
     @Bindable var session: SessionModel
     let opened: (String) -> Void
 
     @State private var card: Components.Schemas.PlayerCard?
+    @State private var circle: CircleState = .none
     @State private var busy = false
     @State private var problem: String?
 
@@ -164,10 +166,12 @@ struct PlayerCardView: View {
                         }
                     }
                     .brandListRow()
-                    // The card's one action: the accent pill, on the page.
+                    // The card's actions: the accent pill, and the circle under it.
                     Section {
                         Button(String(localized: "messages.write")) { Task { await write() } }
                             .buttonStyle(.brandPrimary)
+                            .disabled(busy)
+                        CircleStateButton(state: circle) { action in Task { await act(action) } }
                             .disabled(busy)
                     }
                     .bareListRow()
@@ -183,11 +187,28 @@ struct PlayerCardView: View {
         .task {
             guard let client = await session.client() else { return }
             card = try? await client.getPlayerCard(path: .init(id: userId)).ok.body.json.data
+            circle = CircleState(card?.circle)
         }
     }
 
     private func name(_ card: Components.Schemas.PlayerCard) -> String {
         card.name ?? String(localized: "messages.unnamed")
+    }
+
+    private func act(_ action: CircleStateButton.Action) async {
+        busy = true
+        problem = nil
+        defer { busy = false }
+        let result: Result<CircleState, CircleFailure> = switch action {
+        case .ask: await CircleCalls.ask(userId, session)
+        case let .accept(id): await CircleCalls.accept(id, session)
+        case let .cancel(id): await CircleCalls.end(id, session)
+        case .remove: await CircleCalls.remove(userId, session)
+        }
+        switch result {
+        case let .success(state): circle = state
+        case let .failure(failure): problem = failure.text
+        }
     }
 
     private func write() async {

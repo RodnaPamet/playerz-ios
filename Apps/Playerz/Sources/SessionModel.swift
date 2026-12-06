@@ -99,6 +99,9 @@ final class SessionModel {
 
     enum HomeScreen: Equatable { case clubs, coaches, newGame, sport(String) }
 
+    /// Профил's «Кръг» asked for from elsewhere: a close-circle notice.
+    var circleRequested = false
+
     /// «Начало» on its club list, or on «Треньори».
     func showHome(_ screen: HomeScreen) {
         homeRequest = screen
@@ -114,7 +117,7 @@ final class SessionModel {
     /// Whether `link` is a whole tab rather than one screen.
     func isTab(_ link: AppLink) -> Bool {
         switch link {
-        case .bookings, .messages, .games, .sport: true
+        case .bookings, .messages, .games, .sport, .circle: true
         case .booking, .conversation: false
         }
     }
@@ -128,6 +131,9 @@ final class SessionModel {
         case .games: if modules.openPlay { requestedTab = .games }
         // The fact of the week: «Начало» on that sport's clubs.
         case let .sport(sport): showHome(.sport(sport))
+        case .circle:
+            circleRequested = true
+            requestedTab = .profile
         case let .conversation(id):
             guard modules.messaging, id != conversationOnScreen else { return }
             present(link)
