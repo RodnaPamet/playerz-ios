@@ -93,6 +93,10 @@ enum DebugLaunch {
     static var statsCircle: Bool { env["PLAYERZ_STATS"] == "circle" }
     static var circleSearch: String? { env["PLAYERZ_CIRCLE_SEARCH"] }
     static var circlePlayer: String? { env["PLAYERZ_CIRCLE_PLAYER"] }
+    /// «Добави в играта» open over a booking's game (`PLAYERZ_BOOKING_GAME`),
+    /// on a tab: `PLAYERZ_ADD_TO_GAME=circle|recent|search|vacant`; the search
+    /// types `PLAYERZ_CIRCLE_SEARCH`.
+    static var addToGame: String? { env["PLAYERZ_ADD_TO_GAME"] }
     static var drill: String? { env["PLAYERZ_DRILL"] }
     static var drillTime: Double? { env["PLAYERZ_DRILL_T"].flatMap(Double.init) }
     static var reduceMotion: Bool { env["PLAYERZ_REDUCE_MOTION"] == "1" }
@@ -167,6 +171,7 @@ enum DebugLaunch {
     static let statsCircle = false
     static let circleSearch: String? = nil
     static let circlePlayer: String? = nil
+    static let addToGame: String? = nil
     static let drill: String? = nil
     static let drillTime: Double? = nil
     static let reduceMotion = false

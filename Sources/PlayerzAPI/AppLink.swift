@@ -19,6 +19,9 @@ public enum AppLink: Hashable, Sendable, Identifiable {
     /// Профил on «Кръг»: a close-circle request or its acceptance (P96). The
     /// notice carries `refType: 'circle'` and no web path.
     case circle
+    /// «Резервации», where invitations to games wait for an answer
+    /// (projectZ#742): `refType: 'game_invitation'`, no web path.
+    case invitations
 
     public var id: Self { self }
 
@@ -50,6 +53,7 @@ public enum AppLink: Hashable, Sendable, Identifiable {
         case let ("conversation", id?): self = .conversation(id)
         case let ("sport", id?): self = .sport(id)
         case ("circle", _): self = .circle
+        case ("game_invitation", _): self = .invitations
         default: return nil
         }
     }
