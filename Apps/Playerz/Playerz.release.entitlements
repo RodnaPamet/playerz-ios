@@ -23,5 +23,12 @@
   </array>
   <key>com.apple.developer.weatherkit</key>
   <true/>
+  <!-- Sign in with Apple (projectZ#442, owner 2026-12-07): App Review 4.8
+       wants it beside Google. The App ID gets the capability from the
+       archive's automatic signing (-allowProvisioningUpdates). -->
+  <key>com.apple.developer.applesignin</key>
+  <array>
+    <string>Default</string>
+  </array>
 </dict>
 </plist>

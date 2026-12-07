@@ -273,6 +273,136 @@ final class SessionModel {
         }
     }
 
+    // MARK: - Sign in with Apple (projectZ#442, as agrent-ios#193)
+
+    /// A hidden-address Apple sign-in, between Apple's sheet and the session:
+    /// the address to type, then the code sent to it.
+    enum AppleEmailStep: Equatable {
+        case email(ticket: String)
+        case code(challenge: String, email: String)
+    }
+
+    /// Apple requests waiting for their answer: each request's `state` → the
+    /// raw nonce whose hash Apple was given. Bounded: a request Apple never
+    /// answers leaves its entry behind.
+    private var appleNonces: [String: String] = [:]
+    /// The session a hidden-address sign-in finishes on.
+    private var appleSession: PlayerzSession?
+    private(set) var appleEmailStep: AppleEmailStep?
+
+    /// Apple's sheet is about to open: a fresh nonce, its hash to Apple, and
+    /// the email scope (an account is found by its address, as Google's is).
+    func prepareAppleRequest(_ request: ASAuthorizationAppleIDRequest) {
+        let raw = AppleNonce.make()
+        let key = UUID().uuidString
+        if appleNonces.count >= 8 { appleNonces.removeAll() }
+        appleNonces[key] = raw
+        request.state = key
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = AppleNonce.hashed(raw)
+    }
+
+    /// Apple's answer: trade its identity token for this app's session, or
+    /// go on to the address step when Apple hid the address.
+    func completeAppleSignIn(_ result: Result<ASAuthorization, Error>) async {
+        guard !busy else { return }
+        switch result {
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code != .canceled {
+                signInError = String(localized: "signIn.appleUnavailable")
+            }
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let key = credential.state,
+                  // Used up here, whatever happens next: a retry is a new
+                  // request with a new nonce.
+                  let raw = appleNonces.removeValue(forKey: key),
+                  let data = credential.identityToken,
+                  let token = String(data: data, encoding: .utf8),
+                  let url = URL(string: serverURL), url.scheme != nil
+            else {
+                signInError = String(localized: "signIn.failed")
+                return
+            }
+            busy = true
+            signInError = nil
+            defer { busy = false }
+            let s = PlayerzSession(baseURL: url)
+            do {
+                try await s.signIn(
+                    apple: AppleCredential(
+                        identityToken: token,
+                        nonce: raw,
+                        givenName: credential.fullName?.givenName,
+                        familyName: credential.fullName?.familyName
+                    ),
+                    language: language
+                )
+                await adopt(s)
+            } catch let SessionError.realEmailRequired(ticket) {
+                appleSession = s
+                appleEmailStep = .email(ticket: ticket)
+            } catch {
+                signInError = Self.appleError(error)
+            }
+        }
+    }
+
+    /// The address the person reads: a code goes there.
+    func submitAppleEmail(_ email: String) async {
+        guard case let .email(ticket) = appleEmailStep, let s = appleSession else { return }
+        let typed = email.trimmingCharacters(in: .whitespaces)
+        busy = true
+        signInError = nil
+        defer { busy = false }
+        do {
+            let challenge = try await s.appleEmail(ticket: ticket, email: typed)
+            appleEmailStep = .code(challenge: challenge, email: typed)
+        } catch {
+            signInError = Self.appleError(error)
+            if case SessionError.refused("APPLE_SIGN_IN_EXPIRED") = error { cancelAppleEmail(keepError: true) }
+        }
+    }
+
+    /// The code from that email: signed in.
+    func submitAppleCode(_ code: String) async {
+        guard case let .code(challenge, _) = appleEmailStep, let s = appleSession else { return }
+        busy = true
+        signInError = nil
+        defer { busy = false }
+        do {
+            try await s.appleConfirm(challenge: challenge, code: code)
+            appleEmailStep = nil
+            appleSession = nil
+            await adopt(s)
+        } catch {
+            signInError = Self.appleError(error)
+        }
+    }
+
+    /// Back to the buttons: this Apple sign-in is dropped.
+    func cancelAppleEmail(keepError: Bool = false) {
+        appleEmailStep = nil
+        appleSession = nil
+        if !keepError { signInError = nil }
+    }
+
+    /// A refusal of the Apple sign-in or its address steps, in the person's words.
+    private static func appleError(_ error: Error) -> String {
+        switch error {
+        case SessionError.throttled: String(localized: "signIn.throttled")
+        case SessionError.refused("SIGN_IN_METHOD_DISABLED"): String(localized: "signIn.appleOff")
+        case SessionError.refused("EMAIL_REQUIRED"), SessionError.refused("EMAIL_UNVERIFIED"):
+            String(localized: "signIn.appleNoEmail")
+        case SessionError.refused("EMAIL_INVALID"): String(localized: "signIn.apple.emailInvalid")
+        case SessionError.refused("EMAIL_IS_RELAY"): String(localized: "signIn.apple.emailIsRelay")
+        case SessionError.refused("EMAIL_CODE_WRONG"): String(localized: "signIn.apple.codeWrong")
+        case SessionError.refused("EMAIL_CODE_EXPIRED"): String(localized: "signIn.apple.codeExpired")
+        case SessionError.refused("APPLE_SIGN_IN_EXPIRED"): String(localized: "signIn.apple.expired")
+        default: String(localized: "signIn.failed")
+        }
+    }
+
     /// A session from any sign-in becomes the app's.
     private func adopt(_ s: PlayerzSession) async {
         session = s
