@@ -192,6 +192,74 @@ struct PlayerzSessionTests {
         #expect(await session.isSignedIn == false)
     }
 
+    @Test("Sign in with Apple sends the apple grant and stores the session")
+    func appleGrant() async throws {
+        let persistence = MemoryPersistence()
+        let session = PlayerzSession(
+            baseURL: BASE,
+            persistence: persistence,
+            transport: StubTransport(["authSignIn": .init(status: 200, body: tokensJSON(refresh: "r1"))])
+        )
+
+        try await session.signIn(
+            apple: AppleCredential(identityToken: "h.p.s", nonce: "n", givenName: "Ана", familyName: ""),
+            language: .bg
+        )
+
+        #expect(await session.isSignedIn)
+        #expect(persistence.peek?.refreshToken == "r1")
+    }
+
+    @Test("Apple's hidden address: the ticket, then the address, then the code")
+    func appleHiddenAddress() async throws {
+        let persistence = MemoryPersistence()
+        let session = PlayerzSession(
+            baseURL: BASE,
+            persistence: persistence,
+            transport: StubTransport([
+                "authSignIn": .init(
+                    status: 403,
+                    body: #"{"error":{"code":"REAL_EMAIL_REQUIRED","message":"no","details":{"ticket":"t1"}}}"#
+                ),
+                "authAppleEmail": .init(status: 200, body: #"{"data":{"challenge":"c1","expiresInSeconds":600}}"#),
+                "authAppleConfirm": .init(status: 200, body: tokensJSON(refresh: "r2")),
+            ])
+        )
+        let credential = AppleCredential(identityToken: "h.p.s", nonce: "n", givenName: nil, familyName: nil)
+
+        await #expect(throws: SessionError.realEmailRequired(ticket: "t1")) {
+            try await session.signIn(apple: credential, language: .bg)
+        }
+        #expect(await session.isSignedIn == false)
+        #expect(try await session.appleEmail(ticket: "t1", email: "ana@example.bg") == "c1")
+        try await session.appleConfirm(challenge: "c1", code: "123456")
+        #expect(await session.isSignedIn)
+        #expect(persistence.peek?.refreshToken == "r2")
+    }
+
+    @Test("a wrong code keeps the server's code")
+    func appleWrongCode() async throws {
+        let session = PlayerzSession(
+            baseURL: BASE,
+            persistence: MemoryPersistence(),
+            transport: StubTransport([
+                "authAppleConfirm": .init(status: 400, body: #"{"error":{"code":"EMAIL_CODE_WRONG","message":"no"}}"#)
+            ])
+        )
+        await #expect(throws: SessionError.refused("EMAIL_CODE_WRONG")) {
+            try await session.appleConfirm(challenge: "c1", code: "000000")
+        }
+    }
+
+    @Test("Apple is given the nonce's SHA-256, as the server computes it")
+    func appleNonce() {
+        // SHA-256("abc"), the FIPS 180-2 test vector.
+        #expect(AppleNonce.hashed("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        let a = AppleNonce.make(), b = AppleNonce.make()
+        #expect(a.count == 64 && a != b)
+        #expect(a.allSatisfy { $0.isHexDigit && !$0.isUppercase })
+    }
+
     @Test("429 is distinguishable from a wrong password")
     func throttledMapsCleanly() async throws {
         // These must differ: "wrong password" sends someone to reset a password

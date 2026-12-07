@@ -69,35 +69,88 @@ public actor PlayerzSession {
         )
     }
 
+    /// Sign in with Apple (projectZ#442): Apple's identity token and the RAW
+    /// nonce whose hash Apple put in it (`AppleNonce`). The name comes only at
+    /// the first authorisation, so it is sent when there is one. A hidden
+    /// address throws `SessionError.realEmailRequired`; the two steps below
+    /// finish that sign-in.
+    public func signIn(apple: AppleCredential, language: AppLanguage.Code) async throws {
+        try await grant(
+            .AuthTokenAppleRequest(
+                .init(
+                    grant: .apple,
+                    idToken: apple.identityToken,
+                    nonce: apple.nonce,
+                    givenName: apple.givenName,
+                    familyName: apple.familyName,
+                    locale: .init(rawValue: language.rawValue)
+                )
+            )
+        )
+    }
+
+    /// The address the person reads, for an Apple sign-in that hid it: a code
+    /// goes there. Answers the challenge that goes back with the code.
+    public func appleEmail(ticket: String, email: String) async throws -> String {
+        let response = try await anonymous.authAppleEmail(body: .json(.init(ticket: ticket, email: email)))
+        switch response {
+        case let .ok(ok): return try ok.body.json.data.challenge
+        case let .badRequest(bad): throw SessionError.refused((try? bad.body.json.error.code) ?? "BAD_REQUEST")
+        case .tooManyRequests: throw SessionError.throttled
+        default: throw SessionError.unexpected(String(describing: response))
+        }
+    }
+
+    /// The code from that email: signed in, as any grant is.
+    public func appleConfirm(challenge: String, code: String) async throws {
+        let response = try await anonymous.authAppleConfirm(body: .json(.init(challenge: challenge, code: code)))
+        switch response {
+        case let .ok(ok): try await adopt(try ok.body.json.data)
+        case let .badRequest(bad): throw SessionError.refused((try? bad.body.json.error.code) ?? "BAD_REQUEST")
+        case .tooManyRequests: throw SessionError.throttled
+        default: throw SessionError.unexpected(String(describing: response))
+        }
+    }
+
+    /// The tokens a sign-in answers with become the session.
+    private func adopt(_ data: Components.Schemas.NativeTokens) async throws {
+        guard let refresh = data.refreshToken else {
+            // The server only omits this on a REFRESH inside the rotation
+            // grace window. A sign-in without one leaves a session that
+            // cannot outlive its 15-minute access token, which is worse
+            // than failing here where it can be reported.
+            throw SessionError.noRefreshToken
+        }
+        try await tokens.set(
+            Tokens(
+                accessToken: data.accessToken,
+                accessExpiresAt: data.expiresAt,
+                refreshToken: refresh,
+                refreshExpiresAt: data.refreshExpiresAt
+            )
+        )
+    }
+
     /// Any grant: the tokens it answers with are the session.
     private func grant(_ body: Components.Schemas.AuthTokenRequest) async throws {
         let response = try await anonymous.authSignIn(.init(body: .json(body)))
 
         switch response {
         case let .ok(ok):
-            let data = try ok.body.json.data
-            guard let refresh = data.refreshToken else {
-                // The server only omits this on a REFRESH inside the rotation
-                // grace window. A sign-in without one leaves a session that
-                // cannot outlive its 15-minute access token, which is worse
-                // than failing here where it can be reported.
-                throw SessionError.noRefreshToken
-            }
-            try await tokens.set(
-                Tokens(
-                    accessToken: data.accessToken,
-                    accessExpiresAt: data.expiresAt,
-                    refreshToken: refresh,
-                    refreshExpiresAt: data.refreshExpiresAt
-                )
-            )
+            try await adopt(try ok.body.json.data)
         case .unauthorized:
             throw SessionError.invalidCredentials
         case let .forbidden(forbidden):
             // A provider grant refused for a reason the screen can name:
             // `SIGN_IN_METHOD_DISABLED`, `EMAIL_REQUIRED`, `EMAIL_UNVERIFIED`,
-            // `PASSWORD_SIGN_IN_DISABLED`.
-            throw SessionError.refused((try? forbidden.body.json.error.code) ?? "FORBIDDEN")
+            // `PASSWORD_SIGN_IN_DISABLED`; or Apple's hidden address, which
+            // carries the ticket the next step needs.
+            let error = try? forbidden.body.json.error
+            if error?.code == "REAL_EMAIL_REQUIRED",
+               let ticket = error?.details?.additionalProperties.value["ticket"] as? String {
+                throw SessionError.realEmailRequired(ticket: ticket)
+            }
+            throw SessionError.refused(error?.code ?? "FORBIDDEN")
         case .tooManyRequests:
             throw SessionError.throttled
         default:
@@ -371,6 +424,9 @@ public enum SessionError: Error, Equatable {
     case throttled
     /// 403 with the server's code.
     case refused(String)
+    /// Sign in with Apple with a hidden address: the ticket goes to
+    /// `appleEmail(ticket:email:)` with the address the person types.
+    case realEmailRequired(ticket: String)
     case noRefreshToken
     case refreshRejected
     case unexpected(String)
