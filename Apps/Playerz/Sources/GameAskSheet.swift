@@ -47,6 +47,13 @@ struct GameAskSheet: View {
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(note.count > noteMax ? 1 : 0.72))
             }
+            // Past the club's cutoff an accepted player cannot drop out (owner
+            // 2026-12-09): said before they ask, not after.
+            if game.cutoffAt < .now {
+                Label(String(localized: "games.askLate"), systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.Palette.onHeader)
+            }
             Button(String(localized: "games.send")) { Task { await ask() } }
                 .buttonStyle(.brandPrimary)
                 .disabled(busy || note.count > noteMax)

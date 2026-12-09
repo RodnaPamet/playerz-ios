@@ -75,6 +75,16 @@ struct OpenPlayDecodingTests {
         #expect(mine.first?.note == "Играя от 3 години")
     }
 
+    @Test("past the hour before the start: why, and the court for friends (owner 2026-12-09)")
+    func theBookersViewWhenLookingHasClosed() async throws {
+        let view = try await client(["getBookingGame": (200, CLOSED_GAME)])
+            .getBookingGame(path: .init(id: "b")).ok.body.json.data
+        #expect(view.canOpen == false)
+        #expect(view.closedReason == "DEADLINE_PASSED")
+        #expect(view.canAddPlayers == true)
+        #expect(view.playersUntil != nil)
+    }
+
     @Test func theBookersViewWithARequest() async throws {
         let game = try await client().getBookingGame(path: .init(id: "b")).ok.body.json.data
         #expect(game.viewerRole == .BOOKER)
@@ -122,3 +132,4 @@ private let ACCEPTED = #"{"data":{"viewerRole":"BOOKER","tournamentMatch":null,"
 private let OPENED = #"{"data":{"viewerRole":"BOOKER","tournamentMatch":null,"bookingId":"cmv8akv0r000bbtizc6ueslgm","sport":"PADEL","cutoffAt":"2026-10-15T15:56:01.418Z","canOpen":true,"maxSpots":3,"game":{"id":"cmv8akv31000cbtiz30wp6y04","open":true,"closedAt":null,"spotsLeft":2,"accepted":0,"levelMin":3,"levelMax":5,"note":"Приятелска игра"},"requests":[],"myRequest":null,"chatId":null}}"#
 private let PARTICIPANT = #"{"data":{"viewerRole":"PARTICIPANT","tournamentMatch":null,"bookingId":"cmv8akv0r000bbtizc6ueslgm","sport":"PADEL","cutoffAt":"2026-10-15T15:56:01.418Z","canOpen":false,"maxSpots":2,"game":{"id":"cmv8akv31000cbtiz30wp6y04","open":true,"closedAt":null,"spotsLeft":1,"accepted":1,"levelMin":3,"levelMax":5,"note":"Приятелска игра"},"requests":[],"myRequest":{"id":"cmv8akv6s000ebtiz3tykqjre","status":"ACCEPTED"},"chatId":"c8txbva6ecrzfyr8qmmrn8flu"}}"#
 private let REFUSED = #"{"error":{"code":"ALREADY_PLAYING","message":"You are already playing in this game.","requestId":"323e7f4a-6cf4-48b5-b8ba-64d4565edbc2"}}"#
+private let CLOSED_GAME = #"{"data":{"viewerRole":"BOOKER","bookingId":"cmxbrthdz0002d5izo2e6p2bz","sport":"PADEL","cutoffAt":"2026-12-08T20:08:00.000Z","playersUntil":"2026-12-09T19:08:00.000Z","canOpen":false,"closedReason":"DEADLINE_PASSED","canAddPlayers":true,"maxSpots":1,"game":null,"requests":[],"myRequest":null,"chatId":null}}"#

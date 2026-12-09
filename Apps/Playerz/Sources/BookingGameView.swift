@@ -87,17 +87,27 @@ struct BookingGameView: View {
     }
 
     @ViewBuilder private func bookerSections(_ g: Components.Schemas.BookingGame) -> some View {
+        let looking = g.canOpen && g.maxSpots > 0
+        // A server before 2026-12-09 sends neither: its deadline was the cutoff.
+        let until = g.playersUntil ?? g.cutoffAt
         Section {
             if let open = g.game, open.open {
                 Text(String(localized: "games.spotsLeft \(open.spotsLeft)"))
-            } else {
+            } else if looking {
                 Text(String(localized: "bookingGame.intro"))
+            } else {
+                // Why not, instead of an intro with nothing under it (owner 2026-12-09).
+                Text(BookingGameText.closed(g.closedReason, until: GameText.when(until, timezone: "Europe/Sofia")))
             }
         } footer: {
-            Text(String(localized: "bookingGame.until \(GameText.when(g.cutoffAt, timezone: "Europe/Sofia"))"))
+            if looking || g.game?.open == true {
+                Text(String(localized: "bookingGame.until \(GameText.when(until, timezone: "Europe/Sofia"))"))
+            }
         }
         .brandListRow()
-        if g.canOpen && g.maxSpots > 0 {
+        // The court stays while friends can still be added (until the start),
+        // even when Игри has closed; only posting free places needs `looking`.
+        if looking || g.canAddPlayers == true {
             if let booking {
                 Section {
                     LabeledContent(String(localized: "hostGame.sport"), value: GameText.sport(g.sport))
@@ -125,11 +135,15 @@ struct BookingGameView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 } footer: {
-                    Text(spots == 0
+                    Text(!looking
+                         ? String(localized: "hostGame.hintFriendsOnly")
+                         : spots == 0
                          ? String(localized: "hostGame.hint")
                          : String(localized: "bookingGame.spots \(spots)"))
                 }
             }
+        }
+        if looking {
             Section {
                 Picker(String(localized: "bookingGame.levelMin"), selection: $levelMin) {
                     Text(String(localized: "games.level.any")).tag(Int?.none)
@@ -195,7 +209,7 @@ struct BookingGameView: View {
     }
 
     private var canPostMore: Bool {
-        guard let game, let standing else { return false }
+        guard let game, let standing, game.canOpen else { return false }
         return spots < maxVacant(game, standing)
     }
 

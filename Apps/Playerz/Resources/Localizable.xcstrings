@@ -22897,6 +22897,159 @@
           }
         }
       }
+    },
+    "bookingGame.closed.deadline %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Търсенето на играчи спря в %@, час преди играта. Можете още да добавите приятели от кръга или скорошните."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for players stopped at %@, an hour before the game. You can still add friends from your circle or recent players."
+          }
+        }
+      }
+    },
+    "bookingGame.closed.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всички места са заети. Ако някой се откаже, можете пак да търсите играчи."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every place is taken. If someone drops out, you can look for players again."
+          }
+        }
+      }
+    },
+    "bookingGame.closed.notConfirmed": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можете да търсите играчи, щом клубът потвърди резервацията."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can look for players once the club confirms the booking."
+          }
+        }
+      }
+    },
+    "bookingGame.closed.lesson": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Урокът е за хората, които поканите. Не излиза в Игри."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lesson is for the people you invite. It isn’t listed in Games."
+          }
+        }
+      }
+    },
+    "bookingGame.closed.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сега не можете да търсите играчи за този час."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t look for players for this booking now."
+          }
+        }
+      }
+    },
+    "hostGame.hintFriendsOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натиснете «+», за да добавите приятел от кръга или скорошните."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap «+» to add a friend from your circle or recent players."
+          }
+        }
+      }
+    },
+    "games.detail.joinUntil": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заявки до"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests until"
+          }
+        }
+      }
+    },
+    "games.detail.leaveUntil": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отказ без последствия до"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop out freely until"
+          }
+        }
+      }
+    },
+    "games.askLate": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Срокът за безплатен отказ в клуба мина. Ако ви приемат, не можете да се откажете, а неявяване се брои."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The club’s free-cancellation deadline has passed. If you’re accepted, you can’t drop out, and a no-show counts."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
