@@ -238,7 +238,7 @@ struct GameDetailView: View {
                 // Asking runs until an hour before; leaving only until the
                 // club's cutoff (owner 2026-12-09): two different times.
                 LabeledContent(String(localized: "games.detail.joinUntil"),
-                               value: GameText.when(game.playersUntil, timezone: game.timezone))
+                               value: GameText.when(game.playersUntil ?? game.cutoffAt, timezone: game.timezone))
                 LabeledContent(String(localized: "games.detail.leaveUntil"),
                                value: GameText.when(game.cutoffAt, timezone: game.timezone))
             }

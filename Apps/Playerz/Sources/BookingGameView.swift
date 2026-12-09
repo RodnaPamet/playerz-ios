@@ -88,6 +88,8 @@ struct BookingGameView: View {
 
     @ViewBuilder private func bookerSections(_ g: Components.Schemas.BookingGame) -> some View {
         let looking = g.canOpen && g.maxSpots > 0
+        // A server before 2026-12-09 sends neither: its deadline was the cutoff.
+        let until = g.playersUntil ?? g.cutoffAt
         Section {
             if let open = g.game, open.open {
                 Text(String(localized: "games.spotsLeft \(open.spotsLeft)"))
@@ -95,17 +97,17 @@ struct BookingGameView: View {
                 Text(String(localized: "bookingGame.intro"))
             } else {
                 // Why not, instead of an intro with nothing under it (owner 2026-12-09).
-                Text(BookingGameText.closed(g.closedReason, until: GameText.when(g.playersUntil, timezone: "Europe/Sofia")))
+                Text(BookingGameText.closed(g.closedReason, until: GameText.when(until, timezone: "Europe/Sofia")))
             }
         } footer: {
             if looking || g.game?.open == true {
-                Text(String(localized: "bookingGame.until \(GameText.when(g.playersUntil, timezone: "Europe/Sofia"))"))
+                Text(String(localized: "bookingGame.until \(GameText.when(until, timezone: "Europe/Sofia"))"))
             }
         }
         .brandListRow()
         // The court stays while friends can still be added (until the start),
         // even when Игри has closed; only posting free places needs `looking`.
-        if looking || g.canAddPlayers {
+        if looking || g.canAddPlayers == true {
             if let booking {
                 Section {
                     LabeledContent(String(localized: "hostGame.sport"), value: GameText.sport(g.sport))
