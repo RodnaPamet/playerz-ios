@@ -10,6 +10,7 @@ enum LineupText {
         case "BOOKING_PLAYERS_CLOSED": String(localized: "lineup.error.closed")
         case "LINEUP_NO_CHAT": String(localized: "lineup.error.noChat")
         case "LINEUP_NOT_SET": String(localized: "lineup.error.notSet")
+        case "TEAM_NOT_FOUND": String(localized: "teams.error.gone")
         case "PHONE_REQUIRED": String(localized: "phone.required.title")
         case .some: String(localized: "invitations.error.other")
         case .none: String(localized: "circle.error.NETWORK")

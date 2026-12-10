@@ -15,6 +15,7 @@ struct LineupHostSection: View {
     let addAt: (Components.Schemas.LineupMarker) -> Void
 
     @State private var editing: Components.Schemas.LineupMarker?
+    @State private var pickingTeam = false
 
     var body: some View {
         if let lineup = model.lineup {
@@ -46,12 +47,28 @@ struct LineupHostSection: View {
             }
             if canEdit {
                 Section {
+                    Button {
+                        pickingTeam = true
+                    } label: {
+                        Label(String(localized: "lineup.fromTeam"), systemImage: "tshirt")
+                    }
+                    .disabled(model.busy)
+                    if !model.notOnBooking.isEmpty {
+                        Text(String(localized: "lineup.fromTeam.missing \(model.notOnBooking.formatted(.list(type: .and)))"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                     Button(action: share) {
                         Label(String(localized: "lineup.share"), systemImage: "bubble.left.and.text.bubble.right")
                     }
                     .disabled(model.busy)
                 } footer: {
                     Text(String(localized: "lineup.share.hint"))
+                }
+                .brandSheet(isPresented: $pickingTeam) {
+                    LineupTeamPicker(session: session) { team in
+                        Task { await model.fromTeam(bookingId: bookingId, teamId: team.id, session) }
+                    }
                 }
             }
         } else if model.football && canEdit {

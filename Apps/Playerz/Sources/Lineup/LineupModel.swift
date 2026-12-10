@@ -17,6 +17,8 @@ final class LineupModel {
     var problem: String?
     /// The player being moved: their next tap on a position puts them there.
     var moving: Components.Schemas.LineupMarker?
+    /// After a lineup from a saved team: its people who are not on the booking, to invite.
+    private(set) var notOnBooking: [String] = []
 
     func load(bookingId: String, _ session: SessionModel) async {
         guard let client = await session.client(),
@@ -73,6 +75,24 @@ final class LineupModel {
                 body: .json(.init(userId: userId, number: number, captain: captain, free: free))
             )
             if case let .ok(ok) = response { return try ok.body.json.data }
+            throw Refusal(code: apiErrorCode(response))
+        }
+    }
+
+    /// Side A from a saved team (projectZ#757): its size, formation, kit and its
+    /// players who are on the booking in their places.
+    func fromTeam(bookingId: String, teamId: String, _ session: SessionModel) async {
+        notOnBooking = []
+        await run(session) { client in
+            let response = try await client.lineupFromTeam(
+                path: .init(id: bookingId),
+                body: .json(.init(teamId: teamId))
+            )
+            if case let .ok(ok) = response {
+                let data = try ok.body.json.data
+                self.notOnBooking = data.notOnBooking.compactMap(\.name)
+                return data.lineup
+            }
             throw Refusal(code: apiErrorCode(response))
         }
     }

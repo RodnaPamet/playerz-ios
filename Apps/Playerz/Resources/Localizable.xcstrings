@@ -24648,6 +24648,74 @@
           }
         }
       }
+    },
+    "lineup.fromTeam": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наредете от отбор"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrange from a team"
+          }
+        }
+      }
+    },
+    "lineup.fromTeam.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбор А взима размера, схемата и екипа на отбора. Играчите му, които са в играта, застават на местата си."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team A takes the team’s size, formation and kit. Its players who are in the game take their places."
+          }
+        }
+      }
+    },
+    "lineup.fromTeam.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Още нямате отбор. Създайте го в Профил → «Отбори»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No teams yet. Make one in Profile → «Teams»."
+          }
+        }
+      }
+    },
+    "lineup.fromTeam.missing %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не са в играта: %@. Добавете ги, за да застанат на местата си."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in the game: %@. Add them to put them in their places."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
