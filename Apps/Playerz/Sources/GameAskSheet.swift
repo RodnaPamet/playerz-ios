@@ -13,6 +13,8 @@ struct GameAskSheet: View {
     }
 
     let game: Components.Schemas.OpenGame
+    /// A football game's free position the player tapped (projectZ#750).
+    var slot: Components.Schemas.LineupMarker?
     @Bindable var session: SessionModel
     let finished: (Outcome) -> Void
 
@@ -25,7 +27,8 @@ struct GameAskSheet: View {
     var body: some View {
         BrandDarkSheet(
             title: String(localized: "games.askTitle"),
-            subtitle: String(localized: "games.askWhere \(game.venue.name) \(GameText.when(game.startTs, timezone: game.timezone))")
+            subtitle: slot.map { String(localized: "lineup.askFor \(PositionText.long($0.code))") }
+                ?? String(localized: "games.askWhere \(game.venue.name) \(GameText.when(game.startTs, timezone: game.timezone))")
         ) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Text(String(localized: "games.noteLabel"))
@@ -71,7 +74,7 @@ struct GameAskSheet: View {
         do {
             let response = try await client.askToJoinGame(
                 path: .init(id: game.id),
-                body: .json(.init(note: trimmed.isEmpty ? nil : trimmed))
+                body: .json(.init(note: trimmed.isEmpty ? nil : trimmed, slotId: slot?.slotId))
             )
             switch response {
             case .ok(let ok):

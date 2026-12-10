@@ -21,6 +21,10 @@ struct GameDetailView: View {
     }
 
     @State private var asking = false
+    /// A football game's lineup (projectZ#750): its «?» positions are asked for.
+    @State private var lineup: Components.Schemas.Lineup?
+    /// The «?» tapped: the ask is for that position.
+    @State private var askingFor: Components.Schemas.LineupMarker?
     @State private var busy = false
     @State private var problem: String?
 
@@ -73,9 +77,11 @@ struct GameDetailView: View {
         .onChange(of: problem) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }
+        .task(id: game.viewer?.request?.status) { await loadLineup() }
         .brandSheet(isPresented: $asking, detents: [.medium, .large]) {
-            GameAskSheet(game: game, session: session) { outcome in
+            GameAskSheet(game: game, slot: askingFor, session: session) { outcome in
                 asking = false
+                askingFor = nil
                 switch outcome {
                 case .asked(let fresh):
                     game = fresh
@@ -89,6 +95,34 @@ struct GameDetailView: View {
                 }
             }
         }
+    }
+
+    /// What a tap on a «?» does, while the caller may ask.
+    private var askAction: ((Components.Schemas.LineupMarker) -> Void)? {
+        guard game.callerMayAsk, !busy else { return nil }
+        return { marker in askFor(marker) }
+    }
+
+    /// What the court's «+» does, while the caller may ask.
+    private var joinAction: (() -> Void)? {
+        guard game.callerMayAsk, !busy else { return nil }
+        return { asking = true }
+    }
+
+    /// A «?» tapped: ask for that position.
+    private func askFor(_ marker: Components.Schemas.LineupMarker) {
+        guard marker.kind == "OPEN" else { return }
+        askingFor = marker
+        asking = true
+    }
+
+    /// Football only: the lineup, or none (the court then).
+    private func loadLineup() async {
+        guard game.sport == "FOOTBALL" || game.sport == "FOOTBALL5",
+              let client = await session.client(),
+              let fresh = try? await client.getGameLineup(path: .init(id: game.id)).ok.body.json.data
+        else { return }
+        lineup = fresh
     }
 
     // ─── When, the court, where ───────────────────────────────────────
@@ -111,15 +145,13 @@ struct GameDetailView: View {
                 // One sentence for VoiceOver; the court's «+» is the button below.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(GameText.spoken(game))
-                GameCourtView(
-                    seats: GameSeats(game: game, server: session.serverURL),
-                    sport: game.sport,
-                    organiserName: game.booker.firstName,
-                    organiserAvatar: GameText.picture(game.booker.avatarUrl, server: session.serverURL),
-                    large: true,
-                    join: game.callerMayAsk && !busy ? { asking = true } : nil
+                GameLineupOrCourt(
+                    game: game,
+                    lineup: lineup,
+                    session: session,
+                    askFor: askAction,
+                    join: joinAction
                 )
-                .accessibilityHidden(true)
             }
         }
     }
