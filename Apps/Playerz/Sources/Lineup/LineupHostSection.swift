@@ -44,6 +44,16 @@ struct LineupHostSection: View {
                     free: { change(marker, free: true) }
                 )
             }
+            if canEdit {
+                Section {
+                    Button(action: share) {
+                        Label(String(localized: "lineup.share"), systemImage: "bubble.left.and.text.bubble.right")
+                    }
+                    .disabled(model.busy)
+                } footer: {
+                    Text(String(localized: "lineup.share.hint"))
+                }
+            }
         } else if model.football && canEdit {
             Section {
                 LineupSizePicker(formats: model.formats, busy: model.busy) { n in
@@ -115,6 +125,15 @@ struct LineupHostSection: View {
         return l.open == 0
             ? String(localized: "lineup.footer.full")
             : String(localized: "lineup.footer.open \(l.open)")
+    }
+
+    /// Post the lineup into the game chat, then open the chat.
+    private func share() {
+        Task {
+            if let chat = await model.share(bookingId: bookingId, session) {
+                session.open(.conversation(chat))
+            }
+        }
     }
 
     /// The host's taps; nobody else's.

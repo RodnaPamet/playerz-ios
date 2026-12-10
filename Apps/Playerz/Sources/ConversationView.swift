@@ -94,9 +94,16 @@ struct ConversationView: View {
                             .padding(.top, 40)
                     }
                     ForEach(model.messages, id: \.id) { message in
-                        MessageBubble(message: message)
-                            .id(message.id)
-                            .contextMenu { messageActions(message) }
+                        VStack(alignment: message.mine ? .trailing : .leading, spacing: Theme.Spacing.xs) {
+                            MessageBubble(message: message)
+                                .contextMenu { messageActions(message) }
+                            // A lineup the host posted (projectZ#750): live, under its words.
+                            if let lineup = message.lineup {
+                                LineupMessageCard(bookingId: lineup.bookingId, session: session)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: message.mine ? .trailing : .leading)
+                        .id(message.id)
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.l)

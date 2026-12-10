@@ -29,20 +29,25 @@ struct LineupPitchView: View {
                         x: inset.minX + inset.width * marker.x,
                         y: inset.maxY - inset.height * marker.y
                     )
-                    Button {
-                        tap?(marker)
-                    } label: {
-                        LineupMarkerView(
-                            marker: PitchMarker(marker),
-                            kit: kit,
-                            side: markerSide,
-                            picture: picture,
-                            selected: selected == marker.slotId
-                        )
+                    let face = LineupMarkerView(
+                        marker: PitchMarker(marker),
+                        kit: kit,
+                        side: markerSide,
+                        picture: picture,
+                        selected: selected == marker.slotId
+                    )
+                    // Read-only, a plain marker: a disabled button would draw it dimmed.
+                    Group {
+                        if let tap {
+                            Button { tap(marker) } label: { face }
+                                .buttonStyle(.plain)
+                        } else {
+                            face
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(tap == nil)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label(marker))
+                    .accessibilityAddTraits(tap == nil ? [] : .isButton)
                     .position(point)
                 }
             }

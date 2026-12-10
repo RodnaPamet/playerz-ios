@@ -77,6 +77,22 @@ final class LineupModel {
         }
     }
 
+    /// Post the lineup into the game chat; the chat's id to open, or nil with `problem` saying why.
+    func share(bookingId: String, _ session: SessionModel) async -> String? {
+        guard let client = await session.client() else { return nil }
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            let response = try await client.shareBookingLineup(path: .init(id: bookingId))
+            if case let .created(created) = response { return try created.body.json.data.conversationId }
+            problem = LineupText.error(apiErrorCode(response))
+        } catch {
+            problem = LineupText.error(nil)
+        }
+        return nil
+    }
+
     private struct Refusal: Error { let code: String? }
 
     private func run(_ session: SessionModel, _ call: (Client) async throws -> Components.Schemas.Lineup) async {
