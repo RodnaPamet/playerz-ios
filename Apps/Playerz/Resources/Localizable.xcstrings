@@ -24512,6 +24512,210 @@
           }
         }
       }
+    },
+    "lineup.share": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сподели в чата"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share in the chat"
+          }
+        }
+      }
+    },
+    "lineup.share.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Съставът отива в чата на играта. Всеки го вижда такъв, какъвто е в момента."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lineup goes to the game chat. Everyone sees it as it is right now."
+          }
+        }
+      }
+    },
+    "lineup.error.noChat": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чатът на играта се отваря, когато приемете първия играч."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game chat opens once you accept the first player."
+          }
+        }
+      }
+    },
+    "lineup.error.notSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Първо изберете за колко играчи е играта."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First pick how many players the game is for."
+          }
+        }
+      }
+    },
+    "lineup.card.full %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Състав %1$lld×%1$lld · пълен"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lineup %1$lld v %1$lld · full"
+          }
+        }
+      }
+    },
+    "lineup.card.open %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Състав %1$lld×%1$lld · търсят се: %2$lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lineup %1$lld v %1$lld · wanted: %2$lld"
+          }
+        }
+      }
+    },
+    "lineup.card.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Съставът вече не е наличен."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This lineup is no longer available."
+          }
+        }
+      }
+    },
+    "lineup.card.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отваря играта"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the game"
+          }
+        }
+      }
+    },
+    "lineup.fromTeam": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наредете от отбор"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrange from a team"
+          }
+        }
+      }
+    },
+    "lineup.fromTeam.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбор А взима размера, схемата и екипа на отбора. Играчите му, които са в играта, застават на местата си."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team A takes the team’s size, formation and kit. Its players who are in the game take their places."
+          }
+        }
+      }
+    },
+    "lineup.fromTeam.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Още нямате отбор. Създайте го в Профил → «Отбори»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No teams yet. Make one in Profile → «Teams»."
+          }
+        }
+      }
+    },
+    "lineup.fromTeam.missing %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не са в играта: %@. Добавете ги, за да застанат на местата си."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in the game: %@. Add them to put them in their places."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

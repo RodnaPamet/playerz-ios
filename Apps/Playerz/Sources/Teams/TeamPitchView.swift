@@ -29,20 +29,25 @@ struct TeamPitchView: View {
                     .offset(y: whole.minY)
                 ForEach(team.positions, id: \.index) { position in
                     let player = team.players.first { $0.memberId == position.memberId }
-                    Button {
-                        tap?(position)
-                    } label: {
-                        LineupMarkerView(
-                            marker: PitchMarker(position, player),
-                            kit: LineupKit(team.kit),
-                            side: markerSide,
-                            picture: picture,
-                            selected: selected != nil && selected == position.memberId
-                        )
+                    let face = LineupMarkerView(
+                        marker: PitchMarker(position, player),
+                        kit: LineupKit(team.kit),
+                        side: markerSide,
+                        picture: picture,
+                        selected: selected != nil && selected == position.memberId
+                    )
+                    // Read-only, a plain marker: a disabled button would draw it dimmed.
+                    Group {
+                        if let tap {
+                            Button { tap(position) } label: { face }
+                                .buttonStyle(.plain)
+                        } else {
+                            face
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(tap == nil)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label(position, player))
+                    .accessibilityAddTraits(tap == nil ? [] : .isButton)
                     .position(x: inset.minX + inset.width * position.x, y: inset.maxY - inset.height * position.y)
                 }
             }
