@@ -1,11 +1,11 @@
-import PlayerzAPI
 import SwiftUI
 
 /// One position on the pitch (projectZ#750): the player in the side's kit,
 /// their picture or initials, the number, the captain's «К»; a «?» with the
 /// position for a place still wanted; an invited player dimmed with a clock.
+/// A saved team's pitch (projectZ#751) draws its players the same way.
 struct LineupMarkerView: View {
-    let marker: Components.Schemas.LineupMarker
+    let marker: PitchMarker
     let kit: LineupKit
     let side: CGFloat
     let picture: (String?) -> URL?
@@ -16,7 +16,7 @@ struct LineupMarkerView: View {
         VStack(spacing: 2) {
             ZStack {
                 switch marker.kind {
-                case "OPEN":
+                case .open:
                     Circle()
                         .fill(Color.black.opacity(0.25))
                         .overlay(Circle().strokeBorder(kit.colour, style: StrokeStyle(lineWidth: 2, dash: [4, 3])))
@@ -30,7 +30,7 @@ struct LineupMarkerView: View {
                         .fill(kit.colour)
                         .overlay(face)
                         .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1.5))
-                        .opacity(marker.kind == "INVITED" ? 0.6 : 1)
+                        .opacity(marker.kind == .invited ? 0.6 : 1)
                 }
             }
             .frame(width: side, height: side)
@@ -41,11 +41,11 @@ struct LineupMarkerView: View {
                 if marker.captain { badge(String(localized: "lineup.captainMark"), fill: Theme.Palette.accentFill, ink: Theme.Palette.onAccent) }
             }
             .overlay(alignment: .bottomTrailing) {
-                if marker.kind == "INVITED" {
+                if marker.kind == .invited {
                     corner("clock.fill")
                 } else if marker.askedByYou {
                     corner("hand.raised.fill")
-                } else if let n = marker.requests, n > 0, marker.kind == "OPEN" {
+                } else if let n = marker.requests, n > 0, marker.kind == .open {
                     badge("\(n)", fill: Theme.Palette.accentFill, ink: Theme.Palette.onAccent)
                 }
             }
@@ -63,14 +63,13 @@ struct LineupMarkerView: View {
 
     /// The first name, «Вие», or the position for a «?».
     private var caption: String {
-        if marker.kind == "OPEN" { return PositionText.short(marker.code) }
-        guard let person = marker.person else { return PositionText.short(marker.code) }
-        if person.isYou { return String(localized: "games.seat.you") }
-        return person.name?.split(separator: " ").first.map(String.init) ?? PositionText.short(marker.code)
+        if marker.kind == .open { return PositionText.short(marker.code) }
+        if marker.isYou { return String(localized: "games.seat.you") }
+        return marker.name?.split(separator: " ").first.map(String.init) ?? PositionText.short(marker.code)
     }
 
     @ViewBuilder private var face: some View {
-        if let url = picture(marker.person?.avatarUrl) {
+        if let url = picture(marker.avatarUrl) {
             AsyncImage(url: url) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
@@ -84,7 +83,7 @@ struct LineupMarkerView: View {
     }
 
     private var initials: some View {
-        Text(marker.person?.name.flatMap { $0.first }.map { String($0).uppercased() } ?? PositionText.short(marker.code))
+        Text(marker.name.flatMap { $0.first }.map { String($0).uppercased() } ?? PositionText.short(marker.code))
             .font(.system(size: side * 0.38, weight: .bold, design: .rounded))
             .foregroundStyle(kit.ink)
             .minimumScaleFactor(0.5)
