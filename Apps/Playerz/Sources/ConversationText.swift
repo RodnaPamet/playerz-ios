@@ -4,7 +4,7 @@ import PlayerzAPI
 /// The words the messaging screens put on screen (#484), as the web says them (#375).
 enum ConversationText {
     /// Who the conversation is with: a player (or «Изтрит потребител»), a club,
-    /// or a game chat named after its venue and time.
+    /// a game chat named after its venue and time, or a saved team's chat (projectZ#751).
     static func title(_ counterpart: Components.Schemas.ConversationCounterpart) -> String {
         switch counterpart {
         case .case1(let player):
@@ -15,6 +15,8 @@ enum ConversationText {
             club.name
         case .case3(let game):
             "\(game.venueName) · \(GameText.when(game.startTs, timezone: game.timezone))"
+        case .case4(let team):
+            team.name
         }
     }
 

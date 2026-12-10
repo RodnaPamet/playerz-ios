@@ -81,11 +81,11 @@ struct MessagingDecodingTests {
             Issue.record("a game chat's counterpart is the game")
             return
         }
-        #expect(game.kind == .game)
+        #expect(game.kind == "game")
         #expect(chat.members >= 2)
         let list = try await client(["listMyConversations": (200, LIST_AFTER_GAME)])
             .listMyConversations(.init()).ok.body.json.data
-        #expect(list.items.contains { $0.kind == .game })
+        #expect(list.items.contains { $0.kind == "game" })
     }
 
     @Test func searchAndTheCard() async throws {

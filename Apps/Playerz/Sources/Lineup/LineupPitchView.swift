@@ -33,7 +33,7 @@ struct LineupPitchView: View {
                         tap?(marker)
                     } label: {
                         LineupMarkerView(
-                            marker: marker,
+                            marker: PitchMarker(marker),
                             kit: kit,
                             side: markerSide,
                             picture: picture,

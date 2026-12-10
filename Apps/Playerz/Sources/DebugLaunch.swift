@@ -37,6 +37,8 @@ enum DebugLaunch {
     /// «Открий» on a listed game's screen (`PLAYERZ_GAME=<id>`), or with one of its
     /// sheets open (`PLAYERZ_GAMES_SHEET=sport|filters|ask`). Nothing is sent.
     static var game: String? { env["PLAYERZ_GAME"] }
+    /// Профил → «Отбори» (`PLAYERZ_TEAM=`), or one saved team (`PLAYERZ_TEAM=<id>`).
+    static var team: String? { env["PLAYERZ_TEAM"] }
     static var gamesSheet: String? { env["PLAYERZ_GAMES_SHEET"] }
     static var tournamentDraw: Bool { env["PLAYERZ_TOURNAMENT_DRAW"] == "1" }
     static var bookingGame: String? { env["PLAYERZ_BOOKING_GAME"] }
@@ -141,6 +143,7 @@ enum DebugLaunch {
     static let gamesTournaments = false
     static let tournament: String? = nil
     static let game: String? = nil
+    static let team: String? = nil
     static let gamesSheet: String? = nil
     static let tournamentDraw = false
     static let bookingGame: String? = nil

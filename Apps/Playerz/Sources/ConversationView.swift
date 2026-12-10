@@ -210,7 +210,7 @@ struct ConversationView: View {
         if let conversation = model.conversation {
             BrandHeaderMenuButton(label: String(localized: "messages.more")) {
                 // A game chat is reported, not blocked (#376).
-                if conversation.kind == .player, conversation.state != .closed {
+                if conversation.kind == "player", conversation.state != .closed {
                     Button(conversation.blockedByMe
                            ? String(localized: "messages.unblock")
                            : String(localized: "messages.block")) {

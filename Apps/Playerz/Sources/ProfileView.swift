@@ -4,26 +4,27 @@ import SwiftUI
 /// Профил, the stats home (playerz-ios#95; owner 2026-11-13, from Courtly's
 /// Progress page: "a personal stat aficionado delight"). The sport on a pill
 /// in the header, «Прогрес» | «Мачове» | «Тренировка» (#130, owner
-/// 2026-12-03) | «Кръг» (#134, owner 2026-12-06) under it, and everything the
+/// 2026-12-03) | «Кръг» (#134, owner 2026-12-06) | «Отбори» (projectZ#751,
+/// owner 2026-12-10) under it, and everything the
 /// account can set behind the gear (`ProfileSettingsView`).
 struct ProfileView: View {
     @Bindable var session: SessionModel
     @State private var model = StatsModel()
     @State private var training = DrillsModel(picked: DebugLaunch.trainingSport)
     @State private var circle = CircleModel()
-    @State private var showing: Showing = DebugLaunch.statsCircle ? .circle
+    @State private var teams = TeamsModel()
+    @State private var showing: Showing = DebugLaunch.team != nil ? .teams
+        : DebugLaunch.statsCircle ? .circle
         : DebugLaunch.statsTraining ? .training
         : DebugLaunch.statsMatches ? .matches : .progress
     /// A DEBUG launch for one of the settings screens opens them first.
-    @State private var path: [Route] = DebugLaunch.profile != nil ? [.settings]
-        : DebugLaunch.circleSearch != nil ? [.circleSearch]
-        : DebugLaunch.circlePlayer.map { [.player($0)] } ?? []
+    @State private var path: [Route] = Self.debugPath()
     @State private var pickingSport = false
     @State private var surveying: SurveyTarget?
     /// A DEBUG launch's drill (`PLAYERZ_DRILL`) is opened once, when the list is in.
     @State private var debugDrillOpened = false
 
-    enum Showing: Hashable { case progress, matches, training, circle }
+    enum Showing: Hashable { case progress, matches, training, circle, teams }
     enum Route: Hashable {
         case settings
         /// A drill of «Тренировка», by its id.
@@ -32,6 +33,15 @@ struct ProfileView: View {
         case circleSearch
         /// A player's card, from «Кръг», by their id.
         case player(String)
+        /// A saved team, from «Отбори», by its id.
+        case team(String)
+    }
+
+    private static func debugPath() -> [Route] {
+        if DebugLaunch.profile != nil { return [.settings] }
+        if DebugLaunch.circleSearch != nil { return [.circleSearch] }
+        if let team = DebugLaunch.team, !team.isEmpty { return [.team(team)] }
+        return DebugLaunch.circlePlayer.map { [.player($0)] } ?? []
     }
 
     struct SurveyTarget: Identifiable {
@@ -56,6 +66,8 @@ struct ProfileView: View {
                     )
                 case .circle:
                     CircleView(model: circle, session: session)
+                case .teams:
+                    TeamsView(model: teams, session: session) { path.append(.team($0)) }
                 }
             }
             .brandPage()
@@ -75,6 +87,9 @@ struct ProfileView: View {
                     BrandChip(String(localized: "stats.tab.circle"), isSelected: showing == .circle) {
                         showing = .circle
                     }
+                    BrandChip(String(localized: "stats.tab.teams"), isSelected: showing == .teams) {
+                        showing = .teams
+                    }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(String(localized: "stats.tabs"))
@@ -82,8 +97,8 @@ struct ProfileView: View {
             .brandHeader(.title(String(localized: "profile.title"))) {
                 // On «Тренировка» the pill is the training sport: the sports
                 // with drills, which «Прогрес» may not have.
-                // «Кръг» is the same in every sport: no pill.
-                if showing == .circle {
+                // «Кръг» is the same in every sport: no pill. «Отбори» is football's.
+                if showing == .circle || showing == .teams {
                     EmptyView()
                 } else if showing == .training {
                     if let sport = training.sport {
@@ -121,6 +136,11 @@ struct ProfileView: View {
                 case let .player(id):
                     // «Пиши» opens the conversation over the tabs, as a notice's does.
                     PlayerCardView(userId: id, session: session) { session.open(.conversation($0)) }
+                case let .team(id):
+                    TeamView(teamId: id, session: session) {
+                        path.removeLast()
+                        Task { await teams.load(session) }
+                    }
                 }
             }
             .brandSheet(isPresented: $pickingSport) {

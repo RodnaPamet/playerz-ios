@@ -236,6 +236,7 @@ private struct ConversationRow: View {
         case .case1: BrandAvatar(name: name, url: avatarURL)
         case .case2: BrandAvatar(name: name, systemImage: "building.2")
         case .case3: BrandAvatar(name: name, systemImage: "person.3")
+        case .case4: BrandAvatar(name: name, systemImage: "tshirt")
         }
     }
 }
