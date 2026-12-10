@@ -25,6 +25,8 @@ final class AddToGameModel {
     private(set) var outcomes: [String: Outcome] = [:]
     /// The person a write is running for.
     private(set) var working: String?
+    /// Told about everybody added to the booking here (not invited).
+    var onAdded: ((String) -> Void)?
     var problem: String?
 
     /// Places filled here: each takes one, added or held for an invitation.
@@ -76,7 +78,9 @@ final class AddToGameModel {
                     body: .json(.init(userId: person.userId))
                 )
                 switch response {
-                case .ok, .created: outcomes[person.userId] = .added
+                case .ok, .created:
+                    outcomes[person.userId] = .added
+                    onAdded?(person.userId)
                 default: problem = BookingPlayerText.error(apiErrorCode(response))
                 }
             } else {
@@ -87,6 +91,7 @@ final class AddToGameModel {
                 if case let .ok(ok) = response {
                     let sent = try ok.body.json.data
                     outcomes[person.userId] = sent.state == "ON_BOOKING" ? .added : .invited
+                    if sent.state == "ON_BOOKING" { onAdded?(person.userId) }
                 } else {
                     problem = InvitationText.error(apiErrorCode(response))
                 }

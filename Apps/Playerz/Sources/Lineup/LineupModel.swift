@@ -1,0 +1,95 @@
+import Foundation
+import Observation
+import PlayerzAPI
+
+/// A football booking's lineup, for its page (projectZ#750): whether it is
+/// football, the sizes the pitch holds, the lineup once a size is picked, and
+/// the host's changes. Every change answers the whole lineup, which replaces
+/// what is shown.
+@MainActor
+@Observable
+final class LineupModel {
+    private(set) var football = false
+    private(set) var formats: [Int] = []
+    private(set) var lineup: Components.Schemas.Lineup?
+    private(set) var loaded = false
+    private(set) var busy = false
+    var problem: String?
+    /// The player being moved: their next tap on a position puts them there.
+    var moving: Components.Schemas.LineupMarker?
+
+    func load(bookingId: String, _ session: SessionModel) async {
+        guard let client = await session.client(),
+              let state = try? await client.getBookingLineup(path: .init(id: bookingId)).ok.body.json.data
+        else {
+            loaded = true
+            return
+        }
+        football = state.football
+        formats = state.formats
+        lineup = state.lineup
+        loaded = true
+    }
+
+    /// The size, formations and kits; nil keeps what the lineup has.
+    func save(
+        bookingId: String,
+        format: Int,
+        formationA: String? = nil,
+        formationB: String? = nil,
+        kitA: String? = nil,
+        kitB: String? = nil,
+        _ session: SessionModel
+    ) async {
+        await run(session) { client in
+            let response = try await client.saveBookingLineup(
+                path: .init(id: bookingId),
+                body: .json(.init(
+                    format: .init(rawValue: format) ?? ._5,
+                    formationA: formationA ?? self.lineup?.formationA,
+                    formationB: formationB ?? self.lineup?.formationB,
+                    kitA: kitA ?? self.lineup?.kitA,
+                    kitB: kitB ?? self.lineup?.kitB
+                ))
+            )
+            if case let .ok(ok) = response { return try ok.body.json.data }
+            throw Refusal(code: apiErrorCode(response))
+        }
+    }
+
+    /// One position: who stands there, emptied, the number (0 takes it off), the captain.
+    func setSlot(
+        bookingId: String,
+        slotId: String,
+        userId: String? = nil,
+        free: Bool? = nil,
+        number: Int? = nil,
+        captain: Bool? = nil,
+        _ session: SessionModel
+    ) async {
+        await run(session) { client in
+            let response = try await client.setLineupSlot(
+                path: .init(id: bookingId, slotId: slotId),
+                body: .json(.init(userId: userId, number: number, captain: captain, free: free))
+            )
+            if case let .ok(ok) = response { return try ok.body.json.data }
+            throw Refusal(code: apiErrorCode(response))
+        }
+    }
+
+    private struct Refusal: Error { let code: String? }
+
+    private func run(_ session: SessionModel, _ call: (Client) async throws -> Components.Schemas.Lineup) async {
+        guard let client = await session.client() else { return }
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            lineup = try await call(client)
+        } catch let refusal as Refusal {
+            problem = LineupText.error(refusal.code)
+        } catch {
+            problem = LineupText.error(nil)
+        }
+    }
+}

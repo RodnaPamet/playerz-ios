@@ -21,6 +21,10 @@ struct BookingGameView: View {
     /// Who is on the booking already, the court's capacity, the invite links.
     @State private var standing: Components.Schemas.BookingParticipants?
     @State private var inviting = DebugLaunch.addToGame != nil
+    /// A football booking's lineup (projectZ#750), in place of the court.
+    @State private var lineup = LineupModel()
+    /// The «?» the host tapped: whoever they add goes there.
+    @State private var addingAt: Components.Schemas.LineupMarker?
     @State private var failed = false
     @State private var busy = false
     @State private var problem: String?
@@ -54,9 +58,11 @@ struct BookingGameView: View {
             AddToGameSheet(
                 bookingId: bookingId,
                 freePlaces: max(0, (standing?.spotsLeft ?? 0) - spots),
-                canPostVacant: canPostMore,
+                // A football «?» is the free place itself: nothing to post.
+                canPostVacant: canPostMore && !lineup.football,
                 session: session,
-                postVacant: postVacant
+                postVacant: postVacant,
+                onAdded: placeAdded
             )
         }
         .onChange(of: problem) { _, text in
@@ -79,6 +85,16 @@ struct BookingGameView: View {
                     }
                 }
                 .brandListRow()
+                // A football game's lineup, to see where everybody stands.
+                if lineup.lineup != nil {
+                    LineupHostSection(
+                        bookingId: bookingId,
+                        model: lineup,
+                        session: session,
+                        canEdit: false,
+                        addAt: { _ in }
+                    )
+                }
             } else {
                 bookerSections(g)
             }
@@ -119,7 +135,18 @@ struct BookingGameView: View {
                 }
                 .brandListRow()
             }
-            if let standing {
+            if lineup.football {
+                LineupHostSection(
+                    bookingId: bookingId,
+                    model: lineup,
+                    session: session,
+                    canEdit: g.canAddPlayers == true || looking,
+                    addAt: { marker in
+                        addingAt = marker
+                        inviting = true
+                    }
+                )
+            } else if let standing {
                 Section {
                     HostCourtView(
                         sport: g.sport,
@@ -165,7 +192,7 @@ struct BookingGameView: View {
                     Task { await open() }
                 }
                 .buttonStyle(.brandPrimary)
-                .disabled(busy || spots < 1 || note.count > 280 || !levelsInOrder)
+                .disabled(busy || postSpots(g) < 1 || note.count > 280 || !levelsInOrder)
             }
             .bareListRow()
         }
@@ -232,6 +259,20 @@ struct BookingGameView: View {
         await load()
     }
 
+    /// The places the game asks Игри for: on a football lineup its «?»
+    /// positions (owner 2026-12-10), else the ones posted on the court.
+    private func postSpots(_ g: Components.Schemas.BookingGame) -> Int {
+        guard let l = lineup.lineup else { return spots }
+        return max(0, min(l.open, g.maxSpots))
+    }
+
+    /// Somebody added from «Добави в играта» goes on the «?» the host tapped.
+    private func placeAdded(_ userId: String) {
+        guard let marker = addingAt else { return }
+        addingAt = nil
+        Task { await lineup.setSlot(bookingId: bookingId, slotId: marker.slotId, userId: userId, session) }
+    }
+
     private var levelsInOrder: Bool {
         guard let lo = levelMin, let hi = levelMax else { return true }
         return lo <= hi
@@ -246,7 +287,9 @@ struct BookingGameView: View {
             async let gameRead = client.getBookingGame(path: .init(id: bookingId)).ok.body.json.data
             async let standingRead = try? client.listBookingParticipants(path: .init(id: bookingId)).ok.body.json.data
             async let bookingRead = try? client.getMyBooking(path: .init(id: bookingId)).ok.body.json.data
+            async let lineupRead: Void = lineup.load(bookingId: bookingId, session)
             let fresh = try await gameRead
+            await lineupRead
             standing = await standingRead ?? standing
             booking = await bookingRead ?? booking
             show(fresh)
@@ -276,7 +319,7 @@ struct BookingGameView: View {
             let response = try await client.openBookingGame(
                 path: .init(id: bookingId),
                 body: .json(.init(
-                    spots: spots,
+                    spots: game.map(postSpots) ?? spots,
                     levelMin: levelMin,
                     levelMax: levelMax,
                     note: trimmed.isEmpty ? nil : trimmed

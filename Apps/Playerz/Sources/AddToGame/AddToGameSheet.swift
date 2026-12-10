@@ -16,6 +16,9 @@ struct AddToGameSheet: View {
     let canPostVacant: Bool
     @Bindable var session: SessionModel
     let postVacant: () -> Void
+    /// Somebody went on the booking (not an invitation): a lineup puts them
+    /// on the position the host tapped (projectZ#750).
+    var onAdded: ((String) -> Void)?
 
     enum Tab: Hashable { case circle, recent, search, vacant }
 
@@ -82,7 +85,10 @@ struct AddToGameSheet: View {
                 .buttonStyle(.brandSecondary)
                 .padding(.top, Theme.Spacing.s)
         }
-        .task { await model.load(bookingId: bookingId, session) }
+        .task {
+            model.onAdded = onAdded
+            await model.load(bookingId: bookingId, session)
+        }
     }
 
     private func add(_ person: AddToGameModel.Person) {
