@@ -19,14 +19,25 @@ struct LineupSizePicker: View {
                     Button {
                         pick(n)
                     } label: {
-                        VStack(spacing: 2) {
-                            Text("\(n)×\(n)").font(.title2.weight(.heavy))
+                        // One line each, whatever the width: «11×11» wrapped (owner 2026-12-11).
+                        VStack(spacing: 0) {
+                            Text("\(n)×\(n)")
+                                .font(.headline.weight(.heavy))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                             Text(String(localized: "lineup.size.players \(n * 2)"))
-                                .font(.caption)
+                                .font(.caption2)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 64)
+                        .foregroundStyle(Theme.Palette.accentText)
+                        .padding(.horizontal, Theme.Spacing.s)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Capsule().strokeBorder(Theme.Palette.accentText, lineWidth: 1.5))
+                        .contentShape(.capsule)
                     }
-                    .buttonStyle(.brandSecondary)
+                    // Not the brand pill: its 24 pt sides left «11×11» no room in a third of the row.
+                    .buttonStyle(.plain)
                     .disabled(busy)
                 }
             }

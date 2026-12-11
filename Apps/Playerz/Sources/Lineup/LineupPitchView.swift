@@ -10,8 +10,12 @@ struct LineupPitchView: View {
     /// The marker being moved, drawn lifted.
     var selected: String?
     let tap: ((Components.Schemas.LineupMarker) -> Void)?
+    /// The host's: a player dragged onto another place (owner 2026-12-11).
+    var drop: ((_ dragged: Components.Schemas.LineupMarker, _ onto: Components.Schemas.LineupMarker) -> Void)?
 
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @State private var dragging: String?
+    @State private var dragOffset: CGSize = .zero
 
     /// Pitch width over height, as a real one stands.
     private let aspect: CGFloat = 0.72
@@ -21,14 +25,14 @@ struct LineupPitchView: View {
             let field = geo.size
             // Where the drawn lines are: the canvas keeps a margin round them.
             let inset = CGRect(origin: .zero, size: field).insetBy(dx: field.width * 0.05, dy: field.height * 0.03)
+            let place = { (m: Components.Schemas.LineupMarker) in
+                CGPoint(x: inset.minX + inset.width * m.x, y: inset.maxY - inset.height * m.y)
+            }
             ZStack(alignment: .topLeading) {
                 LineupPitch()
                 ForEach(lineup.markers, id: \.slotId) { marker in
                     let kit = LineupKit(marker.side == .A ? lineup.kitA : lineup.kitB)
-                    let point = CGPoint(
-                        x: inset.minX + inset.width * marker.x,
-                        y: inset.maxY - inset.height * marker.y
-                    )
+                    let point = place(marker)
                     let face = LineupMarkerView(
                         marker: PitchMarker(marker),
                         kit: kit,
@@ -48,6 +52,19 @@ struct LineupPitchView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label(marker))
                     .accessibilityAddTraits(tap == nil ? [] : .isButton)
+                    .modifier(DragIf(
+                        enabled: drop != nil && marker.kind == "PLAYER",
+                        drag: PitchDrag(
+                            id: marker.slotId,
+                            origin: point,
+                            targets: lineup.markers.map { ($0.slotId, place($0)) },
+                            reach: markerSide * 1.1,
+                            dragging: $dragging,
+                            offset: $dragOffset
+                        ) { target in
+                            if let onto = lineup.markers.first(where: { $0.slotId == target }) { drop?(marker, onto) }
+                        }
+                    ))
                     .position(point)
                 }
             }

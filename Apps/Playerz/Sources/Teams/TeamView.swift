@@ -101,8 +101,14 @@ struct TeamView: View {
                     team: team,
                     picture: { session.mediaURL($0) },
                     selected: model.moving?.memberId,
-                    tap: tapAction(team)
+                    tap: tapAction(team),
+                    drop: dropAction(team)
                 )
+                if team.canEdit {
+                    Text(String(localized: "lineup.dragHint"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 if let problem = model.problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline)
@@ -200,6 +206,15 @@ struct TeamView: View {
                 }
                 Button(String(localized: "teams.delete"), role: .destructive) { confirmingDelete = true }
             }
+        }
+    }
+
+    /// The owner drags a player onto another position; whoever stood there swaps.
+    private func dropAction(_ team: Components.Schemas.Team) -> ((Components.Schemas.TeamPlayer, Components.Schemas.TeamPosition) -> Void)? {
+        guard team.canEdit else { return nil }
+        return { player, onto in
+            model.moving = nil
+            Task { await model.change(player.memberId, index: onto.index, session) }
         }
     }
 
