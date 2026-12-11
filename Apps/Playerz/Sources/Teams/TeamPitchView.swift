@@ -11,8 +11,12 @@ struct TeamPitchView: View {
     /// The player being moved, drawn lifted.
     var selected: String?
     let tap: ((Components.Schemas.TeamPosition) -> Void)?
+    /// The owner's: a player dragged onto another position (owner 2026-12-11).
+    var drop: ((_ dragged: Components.Schemas.TeamPlayer, _ onto: Components.Schemas.TeamPosition) -> Void)?
 
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @State private var dragging: String?
+    @State private var dragOffset: CGSize = .zero
 
     /// Width over height of the half shown.
     private let aspect: CGFloat = 1.0
@@ -27,6 +31,9 @@ struct TeamPitchView: View {
                 LineupPitch()
                     .frame(width: whole.width, height: whole.height)
                     .offset(y: whole.minY)
+                let place = { (p: Components.Schemas.TeamPosition) in
+                    CGPoint(x: inset.minX + inset.width * p.x, y: inset.maxY - inset.height * p.y)
+                }
                 ForEach(team.positions, id: \.index) { position in
                     let player = team.players.first { $0.memberId == position.memberId }
                     let face = LineupMarkerView(
@@ -48,7 +55,22 @@ struct TeamPitchView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label(position, player))
                     .accessibilityAddTraits(tap == nil ? [] : .isButton)
-                    .position(x: inset.minX + inset.width * position.x, y: inset.maxY - inset.height * position.y)
+                    .modifier(DragIf(
+                        enabled: drop != nil && player != nil,
+                        drag: PitchDrag(
+                            id: String(position.index),
+                            origin: place(position),
+                            targets: team.positions.map { (String($0.index), place($0)) },
+                            reach: markerSide * 1.1,
+                            dragging: $dragging,
+                            offset: $dragOffset
+                        ) { target in
+                            if let player, let onto = team.positions.first(where: { String($0.index) == target }) {
+                                drop?(player, onto)
+                            }
+                        }
+                    ))
+                    .position(place(position))
                 }
             }
         }

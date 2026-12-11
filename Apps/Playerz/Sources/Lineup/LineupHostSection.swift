@@ -29,7 +29,8 @@ struct LineupHostSection: View {
                     lineup: lineup,
                     picture: { session.mediaURL($0) },
                     selected: model.moving?.slotId,
-                    tap: tapAction
+                    tap: tapAction,
+                    drop: dropAction
                 )
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -139,9 +140,10 @@ struct LineupHostSection: View {
 
     private func footer(_ l: Components.Schemas.Lineup) -> String {
         if !canEdit { return String(localized: "lineup.footer.view") }
-        return l.open == 0
+        let places = l.open == 0
             ? String(localized: "lineup.footer.full")
             : String(localized: "lineup.footer.open \(l.open)")
+        return String(localized: "lineup.dragHint") + " " + places
     }
 
     /// Post the lineup into the game chat, then open the chat.
@@ -151,6 +153,19 @@ struct LineupHostSection: View {
                 session.open(.conversation(chat))
             }
         }
+    }
+
+    /// The host drags a player onto another place: they move there, and whoever
+    /// stood there swaps (owner 2026-12-11).
+    private var dropAction: ((Components.Schemas.LineupMarker, Components.Schemas.LineupMarker) -> Void)? {
+        guard canEdit else { return nil }
+        return { dragged, onto in moved(dragged, onto) }
+    }
+
+    private func moved(_ dragged: Components.Schemas.LineupMarker, _ onto: Components.Schemas.LineupMarker) {
+        model.moving = nil
+        guard let userId = dragged.person?.userId else { return }
+        Task { await model.setSlot(bookingId: bookingId, slotId: onto.slotId, userId: userId, session) }
     }
 
     /// The host's taps; nobody else's.

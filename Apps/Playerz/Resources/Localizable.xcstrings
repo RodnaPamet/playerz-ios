@@ -24716,6 +24716,23 @@
           }
         }
       }
+    },
+    "lineup.dragHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плъзнете играч, за да го преместите."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag a player to move them."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
