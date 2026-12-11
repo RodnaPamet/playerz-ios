@@ -128,12 +128,23 @@ def keychain_serials(team: str) -> list[str]:
     return serials_from_pems(found, team)
 
 
-def request(method: str, path: str, token: str):
+def request(method: str, path: str, token: str, attempts: int = 3):
+    """One API call. Apple's API is sometimes slow to answer (a read timed out
+    after a successful upload, 2026-12-10): try again, longer, before giving up."""
     req = urllib.request.Request(API + path, method=method,
                                  headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(req, timeout=30) as response:
-        body = response.read()
-        return response.status, (json.loads(body) if body else None)
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30 * attempt) as response:
+                body = response.read()
+                return response.status, (json.loads(body) if body else None)
+        except urllib.error.HTTPError:
+            raise
+        except (TimeoutError, urllib.error.URLError):
+            if attempt == attempts:
+                raise
+            time.sleep(5 * attempt)
+    raise AssertionError("unreachable")
 
 
 def revoke(serials: list[str], token: str) -> tuple[list[str], list[str]]:
@@ -168,7 +179,7 @@ def main() -> int:
     try:
         token = jwt(env["ASC_KEY_PATH"], env["ASC_KEY_ID"], env["ASC_ISSUER_ID"])
         revoked, missing = revoke(serials, token)
-    except (urllib.error.URLError, subprocess.CalledProcessError, ValueError, KeyError) as error:
+    except (urllib.error.URLError, TimeoutError, subprocess.CalledProcessError, ValueError, KeyError) as error:
         print(f"::warning::could not revoke this run's development certificate ({type(error).__name__}: {error}). "
               "It counts against the team's limit until revoked by hand — see agrent-ios#407.")
         return 1
