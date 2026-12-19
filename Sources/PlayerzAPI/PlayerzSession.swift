@@ -398,12 +398,24 @@ public actor PlayerzSession {
     ///
     /// Isolated as a `@Sendable` closure because `BearerMiddleware` holds it
     /// across actor boundaries.
+    ///
+    /// A 401 means the session is over for good (expired, revoked, or the
+    /// account is gone: the server says only «sign in again»). The tokens are
+    /// dropped then, so the app shows the sign-in screen instead of failing
+    /// every call with a token nobody will ever accept again (owner
+    /// 2026-12-19: «Профилът не се зареди» with a retry that could not work).
+    /// Anything else (429, a server error, no connection) keeps them.
     private func makeRefresher() -> @Sendable (String) async throws -> Tokens {
         let anonymous = self.anonymous
+        let tokens = self.tokens
         return { presented in
             let response = try await anonymous.authRefresh(
                 .init(body: .json(.init(refreshToken: presented)))
             )
+            if case .unauthorized = response {
+                try? await tokens.signOut()
+                throw SessionError.refreshRejected
+            }
             guard case let .ok(ok) = response else {
                 throw SessionError.refreshRejected
             }

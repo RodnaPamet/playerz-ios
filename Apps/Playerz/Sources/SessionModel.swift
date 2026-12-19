@@ -573,8 +573,25 @@ final class SessionModel {
         assistantRefused = false
     }
 
-    /// An authenticated client, or nil when signed out.
+    /// An authenticated client, or nil when signed out. A session the server
+    /// ended (its refresh refused, which drops the tokens) shows the sign-in
+    /// screen here, wherever the next call came from.
     func client() async -> Client? {
-        await session?.client()
+        guard let session else { return nil }
+        if await endIfSessionGone() { return nil }
+        return await session.client()
+    }
+
+    /// Signed out on this phone because the server ended the session (owner
+    /// 2026-12-19). True when it did; nothing to tell the server, which ended it.
+    @discardableResult
+    func endIfSessionGone() async -> Bool {
+        guard let session, await !session.isSignedIn else { return false }
+        PushRegistrar.shared.signedOut()
+        self.session = nil
+        state = .signedOut
+        assistantOffered = false
+        assistantRefused = false
+        return true
     }
 }

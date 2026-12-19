@@ -303,6 +303,34 @@ struct PlayerzSessionTests {
         #expect(await transport.header("authLogout") == nil)
     }
 
+    @Test("a refused refresh ends the session on this phone; a failing one keeps it")
+    func refusedRefreshSignsOut() async throws {
+        // Owner 2026-12-19: a session past its 30 days kept its dead refresh
+        // token, so every call failed and the app showed «Профилът не се
+        // зареди» with a retry that could never work.
+        let expired = #"""
+        {"data":{"tokenType":"Bearer","accessToken":"old","expiresAt":"2020-01-01T00:00:00Z","expiresIn":900,
+        "refreshToken":"r1","refreshExpiresAt":"2020-02-01T00:00:00Z"}}
+        """#
+        for (status, signedIn) in [(401, false), (500, true), (429, true)] {
+            let persistence = MemoryPersistence()
+            let session = PlayerzSession(
+                baseURL: BASE,
+                persistence: persistence,
+                transport: StubTransport([
+                    "authSignIn": .init(status: 200, body: expired),
+                    "authRefresh": .init(status: status, body: #"{"error":{"code":"INVALID_REFRESH_TOKEN","message":"Sign in again."}}"#),
+                ])
+            )
+            try await session.signIn(email: "a@b.bg", password: "pw")
+
+            _ = try? await session.client().getMe()
+
+            #expect(await session.isSignedIn == signedIn, "refresh answered \(status)")
+            #expect((persistence.peek != nil) == signedIn)
+        }
+    }
+
     @Test("signing out clears the Keychain even when the server call fails")
     func signOutIsLocalFirst() async throws {
         // A 500 from logout must not leave a usable token on the device. The
