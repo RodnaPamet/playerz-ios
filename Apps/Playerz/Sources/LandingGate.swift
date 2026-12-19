@@ -115,6 +115,9 @@ struct LandingGate<Tabs: View>: View {
             me = fresh
             failed = false
         } catch {
+            // The session is over (its refresh was refused): the sign-in
+            // screen, not «Профилът не се зареди» with a retry that cannot work.
+            if await session.endIfSessionGone() { return }
             failed = true
         }
     }
