@@ -14607,6 +14607,22 @@
         }
       }
     },
+    "profile.picture.removeFailed": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимката не се премахна. Опитайте отново."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The picture was not removed. Try again."
+          }
+        }
+      }
+    },
     "profile.picture.removeTitle": {
       "localizations": {
         "bg": {
@@ -14804,13 +14820,13 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Качихте много снимки. Опитайте пак след малко."
+            "value": "Твърде много опити. Опитайте пак след малко."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You have uploaded many pictures. Try again in a while."
+            "value": "Too many tries. Try again in a while."
           }
         }
       }

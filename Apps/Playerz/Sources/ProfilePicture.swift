@@ -19,8 +19,17 @@ final class ProfilePictureModel {
 
     private(set) var sent: Sent?
     private(set) var busy = false
-    /// What came of the last change, in the user's words.
+    /// What came of the last change, in the user's words. Set through
+    /// `tell`, which reads it out too.
     private(set) var line: (text: String, failed: Bool)?
+
+    /// Shows `text` under the card and reads it out. Posted from here, not
+    /// from the line's view: that view comes and goes with `line`, and a
+    /// view just inserted hears no change for its first value.
+    private func tell(_ text: String, failed: Bool) {
+        line = (text, failed)
+        AccessibilityNotification.Announcement(text).post()
+    }
 
     /// The picture to show over `avatarUrl`: the one just chosen, while it
     /// goes up and once it is what the server says. Nil: `avatarUrl` itself.
@@ -35,53 +44,64 @@ final class ProfilePictureModel {
         guard !busy else { return }
         busy = true
         defer { busy = false }
-        line = (String(localized: "profile.picture.uploading"), false)
+        tell(String(localized: "profile.picture.uploading"), failed: false)
         guard let data = try? await item.loadTransferable(type: Data.self) else {
-            line = (Self.text(.unreadable), true)
+            tell(Self.text(.unreadable), failed: true)
             return
         }
         // Off the main actor: a 48 MP HEIC takes a moment to decode.
         let jpeg = await Task.detached(priority: .userInitiated) { MyAvatar.squareJPEG(data) }.value
         guard let jpeg, let image = UIImage(data: jpeg) else {
-            line = (Self.text(.unreadable), true)
+            tell(Self.text(.unreadable), failed: true)
             return
         }
         sent = Sent(image: image)
         guard let client = await session.client() else {
             sent = nil
-            line = (Self.text(.failed), true)
+            tell(Self.text(.failed), failed: true)
             return
         }
         switch await MyAvatar.upload(jpeg, with: client) {
         case let .saved(url):
             sent = Sent(image: image, url: url, saved: true)
             saved(url)
-            line = (String(localized: "profile.picture.saved"), false)
+            tell(String(localized: "profile.picture.saved"), failed: false)
         case let .refused(refusal):
             // The picture before it comes back.
             sent = nil
-            line = (Self.text(refusal), true)
+            tell(Self.text(refusal), failed: true)
         }
     }
 
     /// Takes the picture away: the initials show. `saved` gets nil.
     func remove(_ session: SessionModel, saved: (String?) -> Void) async {
-        guard !busy, let client = await session.client() else { return }
+        // Busy before the first await, as in `choose`: two quick taps send
+        // one DELETE, not two.
+        guard !busy else { return }
         busy = true
         defer { busy = false }
         line = nil
+        guard let client = await session.client() else {
+            tell(Self.removalText(.failed), failed: true)
+            return
+        }
         switch await MyAvatar.remove(with: client) {
         case let .saved(url):
             sent = nil
             saved(url)
-            line = (String(localized: "profile.picture.removed"), false)
+            tell(String(localized: "profile.picture.removed"), failed: false)
         case let .refused(refusal):
-            line = (Self.text(refusal), true)
+            tell(Self.removalText(refusal), failed: true)
         }
     }
 
     static func text(_ refusal: MyAvatar.Refusal) -> String {
         localized(key: "profile.picture.error.\(refusal.rawValue)")
+    }
+
+    /// A removal's refusal: «не се запази» would be wrong for it.
+    static func removalText(_ refusal: MyAvatar.Refusal) -> String {
+        refusal == .failed ? String(localized: "profile.picture.removeFailed") : text(refusal)
     }
 
     #if DEBUG
@@ -177,21 +197,17 @@ struct ProfilePictureButton: View {
     }
 }
 
-/// What came of the last change to the picture, under the card; read out too.
+/// What came of the last change to the picture, under the card. The model
+/// reads it out when it sets it.
 struct ProfilePictureLine: View {
     let model: ProfilePictureModel
 
     var body: some View {
-        Group {
-            if let line = model.line {
-                Label(line.text, systemImage: line.failed ? "exclamationmark.triangle" : model.busy ? "arrow.up.circle" : "checkmark.circle")
-                    .font(.footnote)
-                    .foregroundStyle(line.failed ? Theme.Palette.danger : model.busy ? .secondary : Theme.Palette.success)
-                    .padding(.horizontal, Theme.Spacing.l)
-            }
-        }
-        .onChange(of: model.line?.text) { _, text in
-            if let text { AccessibilityNotification.Announcement(text).post() }
+        if let line = model.line {
+            Label(line.text, systemImage: line.failed ? "exclamationmark.triangle" : model.busy ? "arrow.up.circle" : "checkmark.circle")
+                .font(.footnote)
+                .foregroundStyle(line.failed ? Theme.Palette.danger : model.busy ? .secondary : Theme.Palette.success)
+                .padding(.horizontal, Theme.Spacing.l)
         }
     }
 }
