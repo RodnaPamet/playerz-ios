@@ -50,7 +50,7 @@ import sys
 NULL = {"type": "null"}
 
 # Operations whose answers must survive keys added on the server: every schema
-# their responses reach, through any `$ref`, accepts keys it does not list.
+# their responses reach, through any local `$ref`, accepts keys it does not list.
 TOLERANT_OPERATIONS = {"getAppConfig"}
 
 
@@ -99,32 +99,50 @@ def for_swift(spec):
 def tolerate_unknown_keys(spec, unhandled):
     """Drop `additionalProperties: false` from what TOLERANT_OPERATIONS answer.
 
-    Walks each operation's success (2xx) responses and every component schema they
-    reference, transitively, and opens the objects in place. An operation that
-    is missing from the spec is reported, so a renamed operationId cannot
-    silently turn the rule off.
+    Walks each operation's success (2xx) responses and everything they reference
+    through a local `$ref` (`#/components/schemas/...`, `#/components/responses/...`,
+    headers, anything in the document), transitively, and opens the objects in
+    place. A `$ref` the walk cannot follow is reported, and so is an operation
+    missing from the spec, so neither a moved response nor a renamed operationId
+    can silently turn the rule off.
     """
-    schemas = spec.get("components", {}).get("schemas", {})
     found = set()
     seen = set()
 
-    def walk(node):
+    def resolve(ref):
+        """The node a local `#/...` JSON pointer names, or None."""
+        if not ref.startswith("#/"):
+            return None
+        node = spec
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(node, dict) and part in node:
+                node = node[part]
+            elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+                node = node[int(part)]
+            else:
+                return None
+        return node
+
+    def walk(node, path):
         if isinstance(node, list):
-            for v in node:
-                walk(v)
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]")
             return
         if not isinstance(node, dict):
             return
         if node.get("additionalProperties") is False:
             del node["additionalProperties"]
         ref = node.get("$ref")
-        if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
-            name = ref.rsplit("/", 1)[-1]
-            if name not in seen and name in schemas:
-                seen.add(name)
-                walk(schemas[name])
-        for v in node.values():
-            walk(v)
+        if isinstance(ref, str) and ref not in seen:
+            seen.add(ref)
+            target = resolve(ref)
+            if target is None:
+                unhandled.append(f"{path}: TOLERANT_OPERATIONS cannot follow $ref {ref!r}")
+            else:
+                walk(target, ref)
+        for k, v in node.items():
+            walk(v, f"{path}/{k}")
 
     for item in spec.get("paths", {}).values():
         for op in item.values():
@@ -132,7 +150,7 @@ def tolerate_unknown_keys(spec, unhandled):
                 found.add(op["operationId"])
                 for status, response in op.get("responses", {}).items():
                     if str(status).startswith("2"):
-                        walk(response)
+                        walk(response, f"{op['operationId']}/responses/{status}")
     for missing in sorted(TOLERANT_OPERATIONS - found):
         unhandled.append(f"TOLERANT_OPERATIONS: no operation {missing!r} in the spec")
 
