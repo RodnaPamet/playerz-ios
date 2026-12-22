@@ -146,13 +146,21 @@ enum DebugLaunch {
     /// `home` (the shell on «Начало», with `PLAYERZ_CLUBS`), `dispute` (the
     /// «Оспори» sheet, with `PLAYERZ_NOTE`), `identity` (the card at the top
     /// of «Настройки», with every sport rated), `venueinfo` (a club card's free
-    /// times and a venue's «Работно време» and «Удобства», projectZ#667).
+    /// times and a venue's «Работно време» and «Удобства», projectZ#667),
+    /// `picture` (the identity card's picture as a button, with `PLAYERZ_PICTURE`),
+    /// `playerCard` (a player's card with a picture; `PLAYERZ_OPEN=report`
+    /// opens its report sheet).
     static var harness: String? { env["PLAYERZ_HARNESS"] }
     /// `PLAYERZ_CLUBS=empty|failed|nomatch|favourites`: the club list in that state,
     /// whatever the server says.
     static var clubs: String? { env["PLAYERZ_CLUBS"] }
     /// `PLAYERZ_NOTE=long` (past the limit) or any text: typed into a note.
     static var note: String? { env["PLAYERZ_NOTE"] }
+    /// `PLAYERZ_PICTURE=menu|remove|uploading|refused|none`: the picture on
+    /// «Настройки»'s card with its choice open, its removal asked, going up,
+    /// refused, or not there (`PLAYERZ_HARNESS=picture`; `menu` and `remove`
+    /// open on the real screen too).
+    static var picture: String? { env["PLAYERZ_PICTURE"] }
     #else
     static let credentials: (email: String, password: String)? = nil
     static let tab: Tab? = nil
@@ -215,6 +223,7 @@ enum DebugLaunch {
     static let harness: String? = nil
     static let clubs: String? = nil
     static let note: String? = nil
+    static let picture: String? = nil
     #endif
 
     /// An id from the environment, or nil for `first` or `last`: that one is

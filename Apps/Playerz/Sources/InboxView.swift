@@ -107,12 +107,16 @@ struct InboxView: View {
         }
     }
 
-    /// A player's picture, when the server has one; a club and a game have none.
+    /// A player's picture, a club's logo, or for a game chat the logo of the
+    /// club it is played at (projectZ#668), when the server has one. A team
+    /// has none.
     private func avatarURL(_ item: Components.Schemas.ConversationSummary) -> URL? {
-        if case let .case1(player) = item.counterpart, !player.deleted {
-            return session.mediaURL(player.avatarUrl)
+        switch item.counterpart {
+        case let .case1(player): player.deleted ? nil : session.mediaURL(player.avatarUrl)
+        case let .case2(club): session.mediaURL(club.logoUrl)
+        case let .case3(game): session.mediaURL(game.logoUrl)
+        case .case4: nil
         }
-        return nil
     }
 
     private func close() {
@@ -234,8 +238,9 @@ private struct ConversationRow: View {
     @ViewBuilder private func avatar(_ name: String) -> some View {
         switch item.counterpart {
         case .case1: BrandAvatar(name: name, url: avatarURL)
-        case .case2: BrandAvatar(name: name, systemImage: "building.2")
-        case .case3: BrandAvatar(name: name, systemImage: "person.3")
+        // The logo when there is one; the icon while it loads, or without one.
+        case .case2: BrandAvatar(name: name, url: avatarURL, systemImage: "building.2")
+        case .case3: BrandAvatar(name: name, url: avatarURL, systemImage: "person.3")
         case .case4: BrandAvatar(name: name, systemImage: "tshirt")
         }
     }

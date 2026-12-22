@@ -2,7 +2,8 @@ import PlayerzAPI
 import SwiftUI
 
 /// «Настройки», behind the gear on «Профил» (playerz-ios#95: Профил is now
-/// the stats home): who is signed in, tiles to the player's own things, and
+/// the stats home): who is signed in (the picture changed by a tap,
+/// projectZ#668), tiles to the player's own things, and
 /// rows to everything the account can set: «Показвай ме в търсенето» (#484),
 /// the emails and the pushes (#484, #510, #529), «Език», «Класиране» (#18),
 /// a coach's area (#20), the data and deleting the account (#9), signing out.
@@ -16,6 +17,8 @@ struct ProfileSettingsView: View {
     /// …or «Класиране».
     @State private var debugRatings = DebugLaunch.profile == .ratings
     @State private var me: Components.Schemas.Me?
+    /// The picture on the card, changed from here (projectZ#668).
+    @State private var picture = ProfilePictureModel()
     @State private var ratings: Components.Schemas.MyRatings?
     /// The tiles' numbers (projectZ#677).
     @State private var summary: Components.Schemas.MySummary?
@@ -28,12 +31,22 @@ struct ProfileSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 if let me {
-                    ProfileIdentityCard(
-                        name: me.name ?? String(localized: "messages.unnamed"),
-                        email: me.email,
-                        avatarURL: session.mediaURL(me.avatarUrl),
-                        levels: levels
-                    )
+                    let name = me.name ?? String(localized: "messages.unnamed")
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                        ProfileIdentityCard(name: name, email: me.email, levels: levels) {
+                            // The player's own picture (projectZ#668): tap to change it.
+                            ProfilePictureButton(
+                                name: name,
+                                avatarUrl: me.avatarUrl,
+                                url: session.mediaURL(me.avatarUrl),
+                                model: picture,
+                                session: session
+                            ) { url in
+                                self.me?.avatarUrl = url
+                            }
+                        }
+                        ProfilePictureLine(model: picture)
+                    }
                 } else if failed {
                     failure
                 } else {

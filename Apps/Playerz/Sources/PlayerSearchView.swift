@@ -128,7 +128,9 @@ struct PlayerSearchField: View {
 }
 
 /// A player's public card (#375): name and levels, never a contact, «Пиши»,
-/// and where the person stands with them in «Близък кръг» (#134).
+/// and where the person stands with them in «Близък кръг» (#134). While
+/// they show a picture, the band's menu reports it to the moderators
+/// (projectZ#668); they are not told, and the moderators never learn who.
 struct PlayerCardView: View {
     let userId: String
     @Bindable var session: SessionModel
@@ -138,6 +140,22 @@ struct PlayerCardView: View {
     @State private var circle: CircleState = .none
     @State private var busy = false
     @State private var problem: String?
+    @State private var reportingPicture = false
+
+    init(userId: String, session: SessionModel, opened: @escaping (String) -> Void) {
+        self.userId = userId
+        self.session = session
+        self.opened = opened
+    }
+
+    #if DEBUG
+    /// A card with no server behind it, for a screenshot (DebugHarness).
+    init(preview card: Components.Schemas.PlayerCard, session: SessionModel) {
+        self.init(userId: card.userId, session: session) { _ in }
+        _card = State(initialValue: card)
+        _reportingPicture = State(initialValue: DebugLaunch.open == "report")
+    }
+    #endif
 
     var body: some View {
         Group {
@@ -183,12 +201,47 @@ struct PlayerCardView: View {
         .brandPage()
         // Hidden with the system bar; still what VoiceOver calls the screen.
         .navigationTitle(card.map(name) ?? "")
-        .brandHeader(.back(card.map(name) ?? ""))
+        .brandHeader(.back(card.map(name) ?? "")) { menu }
         .task {
             guard let client = await session.client() else { return }
             card = try? await client.getPlayerCard(path: .init(id: userId)).ok.body.json.data
             circle = CircleState(card?.circle)
+            if DebugLaunch.open == "report", card?.avatarUrl != nil { reportingPicture = true }
         }
+        .brandSheet(isPresented: $reportingPicture, detents: [.medium, .large]) {
+            ReportSheet(title: String(localized: "messages.reportPictureTitle")) { reason, details in
+                await reportPicture(reason: reason, details: details)
+            } done: {
+                reportingPicture = false
+            }
+        }
+    }
+
+    /// «Сигнал за снимката», only while there is a picture to report.
+    @ViewBuilder private var menu: some View {
+        if card?.avatarUrl != nil {
+            BrandHeaderMenuButton(label: String(localized: "messages.more")) {
+                Button(String(localized: "messages.reportPicture"), systemImage: "flag", role: .destructive) {
+                    reportingPicture = true
+                }
+            }
+        }
+    }
+
+    /// `POST /players/{id}/avatar/report`; true when it was received.
+    /// Reporting the same picture twice is one report, and not an error.
+    private func reportPicture(
+        reason: Components.Schemas.ReportRequest.reasonPayload,
+        details: String
+    ) async -> Bool {
+        guard let client = await session.client() else { return false }
+        let trimmed = details.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = Components.Schemas.ReportRequest(reason: reason, details: trimmed.isEmpty ? nil : trimmed)
+        guard let response = try? await client.reportPlayerAvatar(path: .init(id: userId), body: .json(body)) else {
+            return false
+        }
+        if case .created = response { return true }
+        return false
     }
 
     private func name(_ card: Components.Schemas.PlayerCard) -> String {

@@ -115,6 +115,10 @@ out, with `PLAYERZ_CLUBS=empty|failed|nomatch|favourites` setting the club list;
 limit); `identity` is the card at the top of «Настройки» with every sport rated;
 `venueinfo` is a club card with its free times over a venue's «Работно време»
 and «Удобства».
+`picture` is the `identity` card with its picture as the button that changes it
+(projectZ#668), `PLAYERZ_PICTURE=none|set|uploading|refused|menu|remove`
+setting its state; `playerCard` is a player's card with a picture, and
+`PLAYERZ_OPEN=report` opens the sheet that reports it.
 With `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`
 they show the largest text size; `PLAYERZ_SCROLL_END=1` opens «Начало» and
 `identity` at their end.
