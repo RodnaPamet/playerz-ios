@@ -46,5 +46,9 @@ why). Without `PLAYERZ_UITEST_SERVER` every test is skipped.
   sent or saved. Keep it that way: the demo database is shared.
 - Controls are found by accessibility identifier (`tab.play`, `tab.games`,
   `tab.bookings`, `tab.profile`, `tab.create`, `header.notifications`,
-  `header.messages`, `header.settings`), screens by their Bulgarian titles
-  (the app is launched with `-AppleLanguages (bg)`).
+  `header.messages`, `header.settings`, `notifications.filter.all`), screens
+  by their Bulgarian titles. Every launch sets `PLAYERZ_LANGUAGE=bg`
+  (`DebugLaunch.swift`), which puts the app in Bulgarian over an English
+  choice left on the simulator, and keeps Bulgarian as its choice there. The
+  `-AppleLanguages (bg)` launch argument alone does not: the app's texts
+  follow only its own saved choice.

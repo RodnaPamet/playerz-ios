@@ -34,6 +34,7 @@ struct NotificationsView: View {
                         BrandChip(String(localized: "notifications.filter.all"), isSelected: filter == nil) {
                             filter = nil
                         }
+                        .accessibilityIdentifier("notifications.filter.all")
                         ForEach(NotificationCategory.chips(session.modules), id: \.self) { category in
                             BrandChip(chipLabel(category), isSelected: filter == category) { filter = category }
                         }

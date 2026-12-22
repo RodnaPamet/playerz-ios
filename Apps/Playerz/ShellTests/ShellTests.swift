@@ -27,9 +27,13 @@ import XCTest
 /// shared with whoever else is looking at screens on it.
 ///
 /// The controls are found by their accessibility identifiers (`tab.play`,
-/// `tab.create`, `header.notifications`, `header.settings`), so a count on
-/// the bell or a translation does not move them; the screens they open are
-/// found by their Bulgarian titles, since the app is launched in Bulgarian.
+/// `tab.create`, `header.notifications`, `header.settings`,
+/// `notifications.filter.all`), so a count on the bell or a translation does
+/// not move them; the screens they open are found by their Bulgarian titles.
+/// Those are Bulgarian because every launch sets `PLAYERZ_LANGUAGE=bg`
+/// (DebugLaunch): the app's texts follow only its own saved choice, which an
+/// English pick in «Профил» or a screenshot session may have left on the
+/// simulator, and `-AppleLanguages` on the launch line does not reach them.
 @MainActor
 final class ShellTests: XCTestCase {
 
@@ -116,8 +120,10 @@ final class ShellTests: XCTestCase {
         XCTAssertTrue(bell.waitForExistence(timeout: 10), "no bell in «Начало»'s header")
         bell.tap()
         XCTAssertTrue(app.staticTexts["Известия"].waitForExistence(timeout: 10), "«Известия» did not open")
-        XCTAssertTrue(element(app, labelStartingWith: "Всички").waitForExistence(timeout: 10),
-                      "«Известия» has no «Всички» chip")
+        // By identifier: «Начало» under the cover has a «Всички» chip of its own.
+        let all = app.buttons["notifications.filter.all"]
+        XCTAssertTrue(all.waitForExistence(timeout: 10), "«Известия» has no «Всички» chip")
+        XCTAssertTrue(all.label.hasPrefix("Всички"), "«Известия»'s first chip reads «\(all.label)», not «Всички»")
     }
 
     func testTheGearOpensSettings() {
@@ -136,6 +142,10 @@ final class ShellTests: XCTestCase {
     /// The app, in Bulgarian, signed in, with its bar on screen.
     private func launch(_ extra: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
+        // The app's own texts in Bulgarian, whatever was chosen on this
+        // simulator before; the launch arguments only set what iOS draws
+        // inside the app (a share sheet, a picker).
+        app.launchEnvironment["PLAYERZ_LANGUAGE"] = "bg"
         app.launchArguments += ["-AppleLanguages", "(bg)", "-AppleLocale", "bg_BG"]
         app.launchEnvironment["PLAYERZ_SERVER_URL"] = Self.server
         // iOS's notifications prompt would cover the first signed-in launch.
