@@ -22608,10 +22608,7 @@
           "coverPhotoUrl",
           "cover",
           "lat",
-          "lng",
-          "timezone",
-          "amenities",
-          "hours"
+          "lng"
         ],
         "properties": {
           "id": {
@@ -22819,9 +22816,7 @@
           "openingHours",
           "photos",
           "resources",
-          "cancellationCutoffHours",
-          "amenities",
-          "hours"
+          "cancellationCutoffHours"
         ],
         "properties": {
           "id": {
@@ -30907,9 +30902,7 @@
                 "phone",
                 "sports",
                 "resourceTypes",
-                "cover",
-                "amenities",
-                "hours"
+                "cover"
               ],
               "properties": {
                 "id": {

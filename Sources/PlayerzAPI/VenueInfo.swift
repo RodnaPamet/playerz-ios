@@ -13,9 +13,11 @@ public enum VenueAmenities {
         "FLOODLIGHTS", "EQUIPMENT_RENTAL", "CAFE", "ACCESSIBLE",
     ]
 
-    /// The codes to show: known ones only, once each, in the server's order.
-    public static func shown(_ codes: [String]) -> [String] {
-        let have = Set(codes)
+    /// The codes to show: known ones only, once each, in the app's known
+    /// order (the server's `VENUE_AMENITIES` order). None for `nil`: a server
+    /// not yet sending the key (projectZ#667) reads as none ticked.
+    public static func shown(_ codes: [String]?) -> [String] {
+        let have = Set(codes ?? [])
         return known.filter(have.contains)
     }
 }
@@ -39,13 +41,14 @@ public enum VenueWeek {
     public static let mondayFirst = [1, 2, 3, 4, 5, 6, 0]
 
     /// The seven days, or none when the club has not given its hours: an
-    /// empty list means "not given", never "closed every day".
+    /// empty list means "not given", never "closed every day", and so does
+    /// `nil`, a server not yet sending the key (projectZ#667).
     public static func days(
-        _ hours: [Components.Schemas.VenueOpeningDay],
+        _ hours: [Components.Schemas.VenueOpeningDay]?,
         timezone: String,
         now: Date = Date()
     ) -> [Day] {
-        guard !hours.isEmpty else { return [] }
+        guard let hours, !hours.isEmpty else { return [] }
         var byDay: [Int: Components.Schemas.VenueOpeningDay] = [:]
         // One entry per day; were a day sent twice, the first stands.
         for day in hours where byDay[day.dayOfWeek] == nil { byDay[day.dayOfWeek] = day }

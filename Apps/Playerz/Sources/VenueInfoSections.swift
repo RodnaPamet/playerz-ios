@@ -39,8 +39,11 @@ private struct VenueHoursRow: View {
                 .fontWeight(day.isToday ? .semibold : .regular)
                 .foregroundStyle(day.isClosed ? .secondary : .primary)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(day.isToday ? .isSelected : [])
+        // One utterance, the range in words: «Вторник · днес, от 08:00 до
+        // 22:00», not «08:00 тире 22:00». Today is said by «днес», so no
+        // «избрано»: nothing here can be selected.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 
     /// «Понеделник», or «Вторник · днес».
@@ -53,13 +56,20 @@ private struct VenueHoursRow: View {
         guard let open = day.open, let close = day.close else { return String(localized: "venue.info.closed") }
         return "\(open) – \(close)"
     }
+
+    /// «Вторник · днес, от 08:00 до 22:00», or «…, Затворено».
+    private var spoken: String {
+        guard let open = day.open, let close = day.close else { return "\(name), \(String(localized: "venue.info.closed"))" }
+        return "\(name), \(String(localized: "venue.info.range.spoken \(open) \(close)"))"
+    }
 }
 
 /// «Удобства» on a venue's page (projectZ#667): what it has besides its
-/// courts, each with its symbol, in the server's order. A code this build
-/// does not know is left out; none known, no section.
+/// courts, each with its symbol, in the app's known order (the server's
+/// `VENUE_AMENITIES` order). A code this build does not know is left out;
+/// none known, or none sent, no section.
 struct VenueAmenitiesSection: View {
-    let codes: [String]
+    let codes: [String]?
 
     var body: some View {
         let shown = VenueAmenities.shown(codes)

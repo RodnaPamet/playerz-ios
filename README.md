@@ -43,6 +43,12 @@ turns into a decoder that fails on any key it does not know, so adding an
 `TOLERANT_OPERATIONS` in the script get their success answers opened the same
 way.
 
+Keys the server has just made required but prod does not send yet are listed
+in `ABSENT_TOLERATED` (projectZ#667: a venue's `hours`, `amenities` and a
+card's `timezone`). The rewrite drops them from `required`, so a build that
+ships before the server is deployed still reads every venue, and the app
+treats an absent key as empty. Take an entry out once prod sends the key.
+
 ## Building and testing
 
     make build

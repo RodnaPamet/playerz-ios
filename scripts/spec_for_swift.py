@@ -41,6 +41,13 @@ schema their success answers reach, the rewrite drops `additionalProperties: fal
 and the client ignores keys it does not know. The server's spec stays closed:
 it still says exactly what it sends today.
 
+Some keys are new on the server and required in its spec, but prod does not
+send them until the server's change is deployed, and the app can ship first
+(green PRs merge, TestFlight uploads). A required key the answer lacks fails
+the whole decode, so for those listed in ABSENT_TOLERATED the rewrite drops
+them from `required`: the client reads them as optional and treats absent as
+empty. Remove an entry once prod has sent the key for a release.
+
     python3 scripts/spec_for_swift.py <server spec> <out>
 """
 
@@ -58,8 +65,20 @@ TOLERANT_OPERATIONS = {"getAppConfig"}
 # says in its own description that more codes may come and a client should skip
 # one it does not know (projectZ#667); as a frozen Swift enum, one new code would
 # fail the whole venue page and every club card. Harmless once the server marks
-# it too.
+# it too. A name missing from the spec (the server's main before projectZ#667,
+# or a rename) is a warning, not a stop: there is nothing to rewrite then.
 OPEN_ENUMS = {"VenueAmenity"}
+
+# Required keys the client reads as optional, by the schema's JSON pointer:
+# new on the server, and not yet sent by prod (projectZ#667, server #777).
+# Without this a build that ships before the server is deployed fails every
+# venue list, the venue page and the club page. A schema or key that is not in
+# the spec is a warning: the server has not got it yet, or no longer requires it.
+ABSENT_TOLERATED = {
+    "/components/schemas/VenueSummary": {"timezone", "amenities", "hours"},
+    "/components/schemas/VenueDetail": {"amenities", "hours"},
+    "/components/schemas/ClubPublic/properties/venues/items": {"amenities", "hours"},
+}
 
 
 def for_swift(spec):
@@ -78,6 +97,10 @@ def for_swift(spec):
         node = {k: rewrite(v, f"{path}/{k}") for k, v in node.items()}
         if (node.get("x-open-enum") is True or path in open_paths) and "enum" in node:
             node = {("x-known-values" if k == "enum" else k): v for k, v in node.items()}
+        if path in ABSENT_TOLERATED and isinstance(node.get("required"), list):
+            loosen = ABSENT_TOLERATED[path]
+            relaxed.update((path, key) for key in loosen if key in node["required"])
+            node = {**node, "required": [key for key in node["required"] if key not in loosen]}
         for key in ("oneOf", "anyOf"):
             members = node.get(key)
             if not isinstance(members, list) or NULL not in members:
@@ -100,12 +123,21 @@ def for_swift(spec):
     open_paths = {f"/components/schemas/{name}" for name in OPEN_ENUMS}
     for name in sorted(OPEN_ENUMS):
         if "enum" not in schemas.get(name, {}):
-            unhandled.append(f"OPEN_ENUMS: no enum schema {name!r} in the spec")
+            warn(f"OPEN_ENUMS: no enum schema {name!r} in the spec; nothing to rewrite")
+    relaxed = set()
     out = rewrite(spec, "")
+    for path, keys in sorted(ABSENT_TOLERATED.items()):
+        for key in sorted(keys):
+            if (path, key) not in relaxed:
+                warn(f"ABSENT_TOLERATED: {path} does not require {key!r}; nothing to loosen")
     tolerate_unknown_keys(out, unhandled)
     if unhandled:
         raise ValueError("Schemas the Swift rewrite cannot handle:\n  " + "\n  ".join(unhandled))
     return out
+
+
+def warn(message):
+    print(f"spec_for_swift: {message}", file=sys.stderr)
 
 
 def tolerate_unknown_keys(spec, unhandled):

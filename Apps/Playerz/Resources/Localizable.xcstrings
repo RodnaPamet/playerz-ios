@@ -20873,6 +20873,22 @@
         }
       }
     },
+    "venue.info.range.spoken %@ %@": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "от %1$@ до %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from %1$@ to %2$@"
+          }
+        }
+      }
+    },
     "venue.info.today": {
       "localizations": {
         "bg": {

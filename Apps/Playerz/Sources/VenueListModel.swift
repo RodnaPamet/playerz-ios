@@ -235,7 +235,10 @@ final class VenueListModel {
             sports: venue.sports, avgRating: venue.avgRating, reviewCount: venue.reviewCount,
             cover: venue.cover, clubLogoUrl: venue.clubLogoUrl,
             lat: venue.lat, lng: venue.lng,
-            freeStarts: venue.nextFreeStarts, timezone: venue.timezone
+            freeStarts: venue.nextFreeStarts,
+            // Absent until the server sends it (projectZ#667): Sofia, the
+            // zone of every venue so far.
+            timezone: venue.timezone ?? "Europe/Sofia"
         )
     }
 
