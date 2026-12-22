@@ -24,6 +24,7 @@ struct BookingResultSection: View {
     @State private var busy = false
     @State private var rejecting = false
     @State private var problem: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let standing, standing.result != nil || standing.canReport {
@@ -45,7 +46,7 @@ struct BookingResultSection: View {
                         Button(String(localized: "myBookings.result.reject"), role: .destructive, action: reject)
                             .disabled(busy)
                             // On the button, not the Section: a Section's modifiers apply to each row.
-                            .brandSheet(isPresented: $rejecting, detents: [.medium, .large]) {
+                            .brandSheet(isPresented: $rejecting, detents: RejectResultSheet.detents(for: typeSize)) {
                                 RejectResultSheet(send: sendReject)
                             }
                     }

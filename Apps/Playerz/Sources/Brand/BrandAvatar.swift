@@ -41,6 +41,9 @@ struct BrandAvatar: View {
         }
         .frame(width: side, height: side)
         .clipShape(.circle)
+        // The chip grey is a card's own in dark mode (the identity card): the
+        // edge keeps the circle from leaving the initials floating.
+        .overlay(Circle().strokeBorder(Theme.Palette.hairline, lineWidth: 1))
         .accessibilityHidden(true)
     }
 

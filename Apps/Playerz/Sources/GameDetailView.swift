@@ -192,7 +192,7 @@ struct GameDetailView: View {
                                 ? String(localized: "games.seat.you")
                                 : named[i].firstName ?? String(localized: "games.organiserUnknown"),
                             subtitle: named[i].level.map {
-                                String(localized: "games.detail.level \($0.formatted(.number.precision(.fractionLength(1))))")
+                                String(localized: "games.detail.level \(StatsText.level($0))")
                             }
                         )
                     }

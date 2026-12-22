@@ -6,15 +6,41 @@ struct RejectResultSheet: View {
     let send: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var note = ""
+    @State private var note: String
 
     private static let maxLength = 500
 
+    /// Half the screen, or all of it at the accessibility sizes, where half
+    /// holds only the title and the field.
+    static func detents(for size: DynamicTypeSize) -> Set<PresentationDetent> {
+        size.isAccessibilitySize ? [.large] : [.medium, .large]
+    }
+
+    /// `note` is what is typed already: only a DEBUG harness gives one.
+    init(note: String = "", send: @escaping (String) -> Void) {
+        _note = State(initialValue: note)
+        self.send = send
+    }
+
     var body: some View {
-        BrandDarkSheet(title: String(localized: "myBookings.result.reject")) {
+        // The question above the field, not as its placeholder: at the
+        // largest text sizes a placeholder is cut to the field's three lines.
+        BrandDarkSheet(
+            title: String(localized: "myBookings.result.reject"),
+            subtitle: String(localized: "myBookings.result.rejectNote")
+        ) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                TextField(String(localized: "myBookings.result.rejectNote"), text: $note, axis: .vertical)
-                    .lineLimit(3...)
+                // A label of its own: the question is the subtitle already,
+                // and VoiceOver read it twice.
+                TextField(
+                    String(localized: "myBookings.result.rejectNoteLabel"),
+                    text: $note,
+                    prompt: Text(String(localized: "myBookings.result.rejectNoteHint")),
+                    axis: .vertical
+                )
+                    // Grows to six lines, then scrolls inside: a long note
+                    // left the count and «Изпрати» below the sheet's half.
+                    .lineLimit(3...6)
                     .foregroundStyle(Theme.Palette.onHeader)
                     .padding(Theme.Spacing.m)
                     .background(Theme.Palette.sheetRow, in: .rect(cornerRadius: Theme.Radius.row))
@@ -24,7 +50,7 @@ struct RejectResultSheet: View {
                     if note.count > Self.maxLength {
                         Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
                     }
-                    Text(String(localized: "games.noteHint \(Self.maxLength - note.count)"))
+                    Text(GameText.noteHint(left: Self.maxLength - note.count))
                 }
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(note.count > Self.maxLength ? 1 : 0.72))

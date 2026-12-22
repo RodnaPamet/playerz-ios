@@ -11,6 +11,14 @@ enum GameText {
         return text == key ? sport : text
     }
 
+    /// Under a note: «Остават 12 знака.», or past the limit «12 знака над
+    /// лимита.», not «Остават -12 знака.».
+    static func noteHint(left: Int) -> String {
+        left < 0
+            ? String(localized: "games.noteOver \(-left)")
+            : String(localized: "games.noteHint \(left)")
+    }
+
     static func status(_ status: Components.Schemas.OpenGameRequestStatus) -> String {
         localized(key: "games.status.\(status.rawValue)")
     }

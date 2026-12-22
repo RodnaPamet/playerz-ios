@@ -31,7 +31,7 @@ struct CoachLessonRow: View {
         guard let player = lesson.player else { return String(localized: "coachLessons.noPlayer") }
         let name = player.name ?? String(localized: "coachLessons.unnamed")
         if let rating = player.rating {
-            let level = rating.level.formatted(.number.precision(.fractionLength(1)))
+            let level = StatsText.level(rating.level)
             return rating.provisional
                 ? String(localized: "coachLessons.playerLevelProvisional \(name) \(level)")
                 : String(localized: "coachLessons.playerLevel \(name) \(level)")

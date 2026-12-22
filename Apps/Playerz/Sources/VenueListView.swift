@@ -61,6 +61,8 @@ struct VenueListView: View {
                     .padding(.horizontal, Theme.Spacing.l)
                     .padding(.bottom, Theme.Spacing.l)
                 }
+                // DEBUG only (`PLAYERZ_SCROLL_END=1`): open at the end, for a screenshot.
+                .defaultScrollAnchor(DebugLaunch.scrollEnd ? .bottom : .top)
                 .refreshable {
                     await model.load(session, quiet: true)
                     await loadNextBooking()
@@ -300,7 +302,23 @@ struct VenueListView: View {
             )
             .inline()
         case .loaded where model.rows.isEmpty:
-            BrandEmptyState(systemImage: "figure.tennis", title: emptyTitle).inline()
+            BrandEmptyState(
+                systemImage: model.mode == .favourites ? "heart" : "figure.tennis",
+                title: emptyTitle,
+                // What to do, in plain type under the title: as part of the
+                // title it was two sentences in the display face.
+                message: model.mode == .favourites ? String(localized: "favourites.emptyHint") : nil
+            ) {
+                // None with these filters: the way back is here, not in a
+                // chip row that has scrolled «Всички» out of view.
+                if model.mode != .favourites, model.activeFilterCount > 0 {
+                    Button(String(localized: "venues.filters.clearAll")) {
+                        Task { await model.apply(VenueFilters(), session: session) }
+                    }
+                    .buttonStyle(.brandSecondary(fullWidth: false))
+                }
+            }
+            .inline()
         case .loaded where showingMap:
             ClubsMapView(rows: model.mapRows) { row in
                 NavigationLink {

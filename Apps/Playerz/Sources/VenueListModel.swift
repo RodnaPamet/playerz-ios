@@ -100,9 +100,22 @@ final class VenueListModel {
         await load(session)
     }
 
+    /// DEBUG only (`PLAYERZ_CLUBS`): no clubs, as the server would leave it.
+    private func showForced(_ state: String) {
+        rows = []
+        nextCursor = nil
+        if state == "nomatch", filters.count == 0 { filters = VenueFilters(indoor: true) }
+        if state == "favourites" { mode = .favourites }
+        phase = state == "failed" ? .failed : .loaded
+    }
+
     /// `quiet` keeps the cards on show while it reads: a pull to refresh.
     func load(_ session: SessionModel, quiet: Bool = false) async {
         let quiet = quiet && phase == .loaded
+        if let forced = DebugLaunch.clubs {
+            showForced(forced)
+            return
+        }
         guard let client = await session.client() else {
             phase = .failed
             return
