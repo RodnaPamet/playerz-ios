@@ -76,6 +76,12 @@ enum DebugLaunch {
     /// `PLAYERZ_CHOOSE_LANGUAGE=en|bg`: chosen three seconds after launch, as
     /// the picker in «Профил» chooses it, to see the switch happen.
     static var chooseLanguage: String? { env["PLAYERZ_CHOOSE_LANGUAGE"] }
+    /// `PLAYERZ_LANGUAGE=bg|en`: the app's language from the first text, over
+    /// whatever was chosen before on this simulator (and kept, as a choice
+    /// in «Профил» is). The UI tests launch in Bulgarian with it: iOS's
+    /// `-AppleLanguages` launch argument does not reach the app's own texts
+    /// (AppLanguageChoice reads only the app's saved defaults).
+    static var language: String? { env["PLAYERZ_LANGUAGE"].flatMap { ["bg", "en"].contains($0) ? $0 : nil } }
     /// Профил (#95): «Мачове» (`PLAYERZ_STATS=matches`; `training`, below), a sport
     /// (`PLAYERZ_STATS_SPORT=TENNIS`), the questionnaire open (`PLAYERZ_SURVEY=1`).
     static var statsMatches: Bool { env["PLAYERZ_STATS"] == "matches" }
@@ -176,6 +182,7 @@ enum DebugLaunch {
     static let profile: Profile? = nil
     static let scrollEnd = false
     static let chooseLanguage: String? = nil
+    static let language: String? = nil
     static let statsMatches = false
     static let statsSport: String? = nil
     static let survey = false

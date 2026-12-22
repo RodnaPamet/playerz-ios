@@ -94,6 +94,9 @@ struct BrandTabBar<ID: Hashable>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.title)
+        // For the UI tests (PlayerzShellTests): `tab.play`, `tab.games`, … by
+        // the item's id, so a test finds a tab in any language.
+        .accessibilityIdentifier("tab.\(item.id)")
         .accessibilityValue(item.badge > 0 ? "\(item.badge)" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer { Label(item.title, systemImage: item.systemImage) }
@@ -113,6 +116,7 @@ struct BrandTabBar<ID: Hashable>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(centerLabel)
+        .accessibilityIdentifier("tab.create")
         .accessibilityShowsLargeContentViewer { Label(centerLabel, systemImage: centerSystemImage) }
     }
 }

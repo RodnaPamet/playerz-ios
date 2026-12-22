@@ -33,9 +33,10 @@ enum AppLanguageChoice {
         return AppLanguage.code(for: own?.first)
     }
 
-    /// At launch, before the first text: the choice (or Bulgarian) in force.
+    /// At launch, before the first text: the choice (or Bulgarian) in force,
+    /// or in a DEBUG launch the one `PLAYERZ_LANGUAGE` names.
     static func applyAtLaunch() {
-        apply(current)
+        apply(DebugLaunch.language.map { AppLanguage.code(for: $0) } ?? current)
     }
 
     /// Kept for the next start and used from now on.

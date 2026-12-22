@@ -111,6 +111,10 @@ With `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`
 they show the largest text size; `PLAYERZ_SCROLL_END=1` opens «Начало» and
 `identity` at their end.
 
+The shell's UI tests (tabs, «Създай», the bell, the gear) use the same
+variables against a local server, in their own scheme that CI never runs:
+`Apps/Playerz/ShellTests/README.md`.
+
 Three things that trip a screenshot session:
 
 - A build with `CODE_SIGNING_ALLOWED=NO` cannot keep a session (the Keychain
