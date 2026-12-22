@@ -53,6 +53,14 @@ NULL = {"type": "null"}
 # their responses reach, through any local `$ref`, accepts keys it does not list.
 TOLERANT_OPERATIONS = {"getAppConfig"}
 
+# Enums the client reads as open sets although the server's spec does not mark
+# them `x-open-enum`: the same rewrite, applied by schema name. `VenueAmenity`
+# says in its own description that more codes may come and a client should skip
+# one it does not know (projectZ#667); as a frozen Swift enum, one new code would
+# fail the whole venue page and every club card. Harmless once the server marks
+# it too.
+OPEN_ENUMS = {"VenueAmenity"}
+
 
 def for_swift(spec):
     """A rewritten copy of `spec`; raises ValueError listing what it cannot rewrite."""
@@ -68,7 +76,7 @@ def for_swift(spec):
         if not isinstance(node, dict):
             return node
         node = {k: rewrite(v, f"{path}/{k}") for k, v in node.items()}
-        if node.get("x-open-enum") is True and "enum" in node:
+        if (node.get("x-open-enum") is True or path in open_paths) and "enum" in node:
             node = {("x-known-values" if k == "enum" else k): v for k, v in node.items()}
         for key in ("oneOf", "anyOf"):
             members = node.get(key)
@@ -89,6 +97,10 @@ def for_swift(spec):
                 unhandled.append(f"{path}: {key} of null and {json.dumps(other)[:80]}")
         return node
 
+    open_paths = {f"/components/schemas/{name}" for name in OPEN_ENUMS}
+    for name in sorted(OPEN_ENUMS):
+        if "enum" not in schemas.get(name, {}):
+            unhandled.append(f"OPEN_ENUMS: no enum schema {name!r} in the spec")
     out = rewrite(spec, "")
     tolerate_unknown_keys(out, unhandled)
     if unhandled:

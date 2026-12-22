@@ -106,7 +106,9 @@ Some states need no server at all. `PLAYERZ_HARNESS` opens one screen with
 made-up data (`DebugHarness.swift`): `home` is the shell on «Начало», signed
 out, with `PLAYERZ_CLUBS=empty|failed|nomatch|favourites` setting the club list;
 `dispute` is the «Оспори» sheet over a result (`PLAYERZ_NOTE=long` types past its
-limit); `identity` is the card at the top of «Настройки» with every sport rated.
+limit); `identity` is the card at the top of «Настройки» with every sport rated;
+`venueinfo` is a club card with its free times over a venue's «Работно време»
+and «Удобства».
 With `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`
 they show the largest text size; `PLAYERZ_SCROLL_END=1` opens «Начало» and
 `identity` at their end.

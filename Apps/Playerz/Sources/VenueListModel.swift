@@ -45,6 +45,11 @@ final class VenueListModel {
         /// Its pin on the clubs map (projectZ#697).
         let lat: Double
         let lng: Double
+        /// The next free starts for the chosen sport (projectZ#667); nil when
+        /// the read did not carry them (the map, «Любими»): unknown, not none.
+        var freeStarts: [Date]? = nil
+        /// The venue's zone, the one the free starts are shown in.
+        var timezone = "Europe/Sofia"
     }
 
     /// «Близо до мен»'s reach, 1–100 km (owner 2026-11-13), remembered.
@@ -229,7 +234,8 @@ final class VenueListModel {
             fromPriceCents: venue.fromPriceCents, currency: venue.currency, distanceKm: distanceKm,
             sports: venue.sports, avgRating: venue.avgRating, reviewCount: venue.reviewCount,
             cover: venue.cover, clubLogoUrl: venue.clubLogoUrl,
-            lat: venue.lat, lng: venue.lng
+            lat: venue.lat, lng: venue.lng,
+            freeStarts: venue.nextFreeStarts, timezone: venue.timezone
         )
     }
 
