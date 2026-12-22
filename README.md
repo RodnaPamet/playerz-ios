@@ -36,6 +36,13 @@ spec stays as it is, because that form is the correct JSON Schema. CI applies
 the same rewrite to the server's spec before comparing it with this copy, and a
 nullable shape the script cannot rewrite stops both.
 
+It also opens the objects that `GET /config` answers with (projectZ#708). The
+server closes them with `additionalProperties: false`, which the generator
+turns into a decoder that fails on any key it does not know, so adding an
+`assistant` flag there would have broken every installed build. Operations in
+`TOLERANT_OPERATIONS` in the script get their success answers opened the same
+way.
+
 ## Building and testing
 
     make build

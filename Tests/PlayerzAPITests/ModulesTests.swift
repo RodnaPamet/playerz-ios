@@ -45,6 +45,19 @@ struct ModulesTests {
         #expect(modules == Modules(openPlay: true, messaging: true, coaches: false, ranking: false))
     }
 
+    /// projectZ#708: the server will add an `assistant` flag, and later other
+    /// keys, to this answer. An installed build has to keep reading its
+    /// modules rather than fail the whole answer and fall back to `.unknown`.
+    @Test func keysThisBuildDoesNotKnowAreIgnored() async throws {
+        let body = #"""
+            {"data":{"assistant":true,"later":{"nested":[1,"two",null]},
+            "modules":{"openPlay":false,"messaging":true,"coaches":true,"ranking":false,"tournaments":true}},
+            "meta":{"version":2}}
+            """#
+        let modules = try #require(await session(Config(200, body)).modules())
+        #expect(modules == Modules(openPlay: false, messaging: true, coaches: true, ranking: false))
+    }
+
     @Test func theSwitchesAreAskedWithoutTheSessionsToken() async throws {
         let transport = Config(200, #"{"data":{"modules":{"openPlay":true,"messaging":true,"coaches":true,"ranking":true}}}"#)
         let signedIn = session(transport)
