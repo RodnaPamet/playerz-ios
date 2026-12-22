@@ -121,6 +121,7 @@ struct ProfileView: View {
                 BrandHeaderButton(systemImage: "gearshape", label: String(localized: "profile.settings")) {
                     path.append(.settings)
                 }
+                .accessibilityIdentifier("header.settings")
                 BrandHeaderActions(session: session)
             }
             .navigationDestination(for: Route.self) { route in

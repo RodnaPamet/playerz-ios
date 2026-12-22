@@ -109,3 +109,75 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Playerz.release.entitlements
           # TestFlight and the App Store: production, with no field to change it.
           PLAYERZ_SERVER_URL: https://playerz.bg
+
+  # UI tests of the shell (#56): the tabs, «Създай», the bell, the gear.
+  # They need a signed-in session against a local server, so they run only
+  # in their own scheme, on request (ShellTests/README.md). See `schemes:`.
+  PlayerzShellTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ShellTests
+        excludes: [README.md]
+      # In the project to read, not copied into the bundle.
+      - path: ShellTests/README.md
+        buildPhase: none
+    dependencies:
+      - target: Playerz
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: bg.playerz.app.shelltests
+        DEVELOPMENT_TEAM: 9423GKWL67
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        TEST_TARGET_NAME: Playerz
+
+# ═══ SCHEMES ARE SPELLED OUT BECAUSE THE UI TESTS MUST NOT RUN ON CI ═══
+#
+# Nothing declared a scheme before, so xcodebuild made one up named after the
+# app, and an auto-created scheme takes in every test bundle that depends on
+# the app. CI (`app-release` in .github/workflows/ci.yml) and TestFlight
+# (testflight.yml) both build `-scheme Playerz`. Adding a UI test target with
+# no schemes declared would have put it in that scheme silently, and the day
+# anyone ran `xcodebuild test -scheme Playerz` it would fail for a reason that
+# has nothing to do with the code: a runner's simulator is new every run, no
+# local server is listening, and nobody is signed in, so the app opens on the
+# sign-in screen and not one tab can be reached.
+#
+# So `Playerz` keeps doing exactly what the auto-created scheme did: build the
+# app (Debug to run, Release to archive), with no tests in it. The UI tests
+# live in `PlayerzShellTests`, a scheme that only runs when somebody asks for
+# it by name. Putting them on CI is a separate decision, not a side effect.
+# Same split as agrent-ios's AgrentA11yShots.
+#
+# `make test` is the Swift package's own tests (`swift test` at the repo root)
+# and never reads this file.
+schemes:
+  Playerz:
+    build:
+      targets:
+        Playerz: all
+    test:
+      config: Debug
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  PlayerzShellTests:
+    build:
+      targets:
+        Playerz: [run, test]
+        PlayerzShellTests: [test]
+    test:
+      config: Debug
+      targets:
+        - PlayerzShellTests
+    run:
+      config: Debug

@@ -14,6 +14,8 @@ struct NotificationBell: View {
             badge: session.notificationsUnread > 0 ? .count(session.notificationsUnread) : .none,
             action: show
         )
+        // Its label carries the unread count: the UI tests find it by this.
+        .accessibilityIdentifier("header.notifications")
     }
 
     private var label: String {
@@ -39,6 +41,7 @@ struct MessagesButton: View {
             badge: session.messagesUnread > 0 ? .dot : .none,
             action: show
         )
+        .accessibilityIdentifier("header.messages")
     }
 
     private var label: String {
