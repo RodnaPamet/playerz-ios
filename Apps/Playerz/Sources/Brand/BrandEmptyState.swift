@@ -90,7 +90,9 @@ struct BrandEmptyState<Actions: View>: View {
             // Each line as tall as it needs: never squeezed to fit the screen.
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
-            actions.padding(.top, Theme.Spacing.s)
+            actions
+                .padding(.top, Theme.Spacing.s)
+                .environment(\.brandPillFillsWhenLarge, true)
         }
         .padding(roomy ? Theme.Spacing.xl : Theme.Spacing.l)
         .frame(maxWidth: .infinity)

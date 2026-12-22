@@ -11435,6 +11435,22 @@
         }
       }
     },
+    "myBookings.result.rejectNoteLabel": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бележка за клуба"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note for the club"
+          }
+        }
+      }
+    },
     "myBookings.result.rejectSend": {
       "localizations": {
         "bg": {

@@ -57,7 +57,7 @@ struct ClubLeaderboardRow: View {
     }
 
     private var level: some View {
-        Text(row.level.formatted(.number.precision(.fractionLength(1))))
+        Text(StatsText.level(row.level))
             .font(Theme.Typography.cardTitle)
             .monospacedDigit()
             .foregroundStyle(Theme.Palette.accentText)

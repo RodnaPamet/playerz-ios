@@ -4,7 +4,7 @@ import Foundation
 /// «Ниво 4,3», and «Ниво 4,3 (неокончателно)» while it is provisional.
 enum RatingText {
     static func level(_ level: Double, provisional: Bool) -> String {
-        let shown = level.formatted(.number.precision(.fractionLength(1)))
+        let shown = StatsText.level(level)
         return provisional
             ? String(localized: "profile.sports.ratedProvisional \(shown)")
             : String(localized: "profile.sports.rated \(shown)")

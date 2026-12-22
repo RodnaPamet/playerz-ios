@@ -30,8 +30,10 @@ struct RejectResultSheet: View {
             subtitle: String(localized: "myBookings.result.rejectNote")
         ) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                // A label of its own: the question is the subtitle already,
+                // and VoiceOver read it twice.
                 TextField(
-                    String(localized: "myBookings.result.rejectNote"),
+                    String(localized: "myBookings.result.rejectNoteLabel"),
                     text: $note,
                     prompt: Text(String(localized: "myBookings.result.rejectNoteHint")),
                     axis: .vertical

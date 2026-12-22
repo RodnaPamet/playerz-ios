@@ -53,7 +53,7 @@ public struct GameSeats: Equatable, Sendable {
                 return Seat.player(Person(
                     name: p.firstName,
                     picture: picture(p.avatarUrl),
-                    level: p.level.map { $0.formatted(.number.precision(.fractionLength(1))) }
+                    level: p.level.map { LevelFormat.shown($0) }
                 ))
             }
         }

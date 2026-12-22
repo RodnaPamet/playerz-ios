@@ -29,6 +29,20 @@ extension ButtonStyle where Self == BrandSecondaryButtonStyle {
     static func brandSecondary(fullWidth: Bool) -> BrandSecondaryButtonStyle { .init(fullWidth: fullWidth) }
 }
 
+private struct BrandPillFillsWhenLargeKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True where a hugging pill (`fullWidth: false`) stands alone in its
+    /// row, so it may take the whole width at the accessibility sizes. Set by
+    /// `BrandEmptyState` on its actions.
+    var brandPillFillsWhenLarge: Bool {
+        get { self[BrandPillFillsWhenLargeKey.self] }
+        set { self[BrandPillFillsWhenLargeKey.self] = newValue }
+    }
+}
+
 /// A view, not the style itself: only a view reads `isEnabled` reliably.
 private struct BrandPillButton: View {
     let configuration: ButtonStyleConfiguration
@@ -37,11 +51,14 @@ private struct BrandPillButton: View {
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.brandPillFillsWhenLarge) private var fillsWhenLarge
 
     var body: some View {
-        // At the accessibility sizes a label takes two or three lines: the
-        // whole width, so a word is not broken («филтрит/е»), and a rounded
-        // rectangle, as a capsule's round ends cut the lines' corners off.
+        // At the accessibility sizes a label takes two or three lines: a
+        // rounded rectangle, as a capsule's round ends cut the lines' corners
+        // off. The whole width only where it is asked for (an empty state's
+        // button, alone under its words), so a word is not broken
+        // («филтрит/е»): beside a field or another button it took half the row.
         let large = typeSize.isAccessibilitySize
         configuration.label
             .font(Theme.Typography.button)
@@ -49,7 +66,7 @@ private struct BrandPillButton: View {
             .foregroundStyle(filled ? Theme.Palette.onAccent : Theme.Palette.accentText)
             .padding(.horizontal, large ? Theme.Spacing.l : Theme.Spacing.xl)
             .padding(.vertical, Theme.Spacing.m)
-            .frame(maxWidth: fullWidth || large ? .infinity : nil, minHeight: 50)
+            .frame(maxWidth: fullWidth || (large && fillsWhenLarge) ? .infinity : nil, minHeight: 50)
             .background {
                 if large {
                     outline(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))

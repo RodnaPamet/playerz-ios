@@ -3,9 +3,9 @@ import PlayerzAPI
 
 /// The words and numbers of «Прогрес» and «Мачове» (playerz-ios#95).
 enum StatsText {
-    /// «4,2», one decimal in the app's language.
+    /// «4,2», one decimal in the app's language, a half rounded up as on the web.
     nonisolated static func level(_ level: Double) -> String {
-        level.formatted(.number.precision(.fractionLength(1)))
+        LevelFormat.shown(level)
     }
 
     /// «+0,30» / «−0,15»: a level's change, signed, two decimals.
