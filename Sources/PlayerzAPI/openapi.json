@@ -35053,7 +35053,6 @@
       },
       "AppModules": {
         "type": "object",
-        "additionalProperties": false,
         "required": [
           "openPlay",
           "messaging",
@@ -35082,7 +35081,6 @@
       },
       "AppConfig": {
         "type": "object",
-        "additionalProperties": false,
         "required": [
           "modules"
         ],

@@ -31,6 +31,16 @@ response on a value this build has never seen. So for those the rewrite moves
 `enum` to `x-known-values`, which the generator ignores: the client reads a
 `String`, and the app's own lists of known values are tested against it (#34).
 
+The server closes some objects with `additionalProperties: false`. The
+generator turns that into `ensureNoAdditionalProperties` in the decoder, which
+fails the whole response on a key this build does not know. For the answers
+listed in TOLERANT_OPERATIONS that would break every installed build the day
+the server adds a key: `GET /config` is about to carry an `assistant` flag
+(projectZ#708), and a failed read falls back to every module on. So for every
+schema their success answers reach, the rewrite drops `additionalProperties: false`
+and the client ignores keys it does not know. The server's spec stays closed:
+it still says exactly what it sends today.
+
     python3 scripts/spec_for_swift.py <server spec> <out>
 """
 
@@ -38,6 +48,10 @@ import json
 import sys
 
 NULL = {"type": "null"}
+
+# Operations whose answers must survive keys added on the server: every schema
+# their responses reach, through any local `$ref`, accepts keys it does not list.
+TOLERANT_OPERATIONS = {"getAppConfig"}
 
 
 def for_swift(spec):
@@ -76,9 +90,69 @@ def for_swift(spec):
         return node
 
     out = rewrite(spec, "")
+    tolerate_unknown_keys(out, unhandled)
     if unhandled:
-        raise ValueError("Nullable schemas the Swift rewrite cannot handle:\n  " + "\n  ".join(unhandled))
+        raise ValueError("Schemas the Swift rewrite cannot handle:\n  " + "\n  ".join(unhandled))
     return out
+
+
+def tolerate_unknown_keys(spec, unhandled):
+    """Drop `additionalProperties: false` from what TOLERANT_OPERATIONS answer.
+
+    Walks each operation's success (2xx) responses and everything they reference
+    through a local `$ref` (`#/components/schemas/...`, `#/components/responses/...`,
+    headers, anything in the document), transitively, and opens the objects in
+    place. A `$ref` the walk cannot follow is reported, and so is an operation
+    missing from the spec, so neither a moved response nor a renamed operationId
+    can silently turn the rule off.
+    """
+    found = set()
+    seen = set()
+
+    def resolve(ref):
+        """The node a local `#/...` JSON pointer names, or None."""
+        if not ref.startswith("#/"):
+            return None
+        node = spec
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(node, dict) and part in node:
+                node = node[part]
+            elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+                node = node[int(part)]
+            else:
+                return None
+        return node
+
+    def walk(node, path):
+        if isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]")
+            return
+        if not isinstance(node, dict):
+            return
+        if node.get("additionalProperties") is False:
+            del node["additionalProperties"]
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref not in seen:
+            seen.add(ref)
+            target = resolve(ref)
+            if target is None:
+                unhandled.append(f"{path}: TOLERANT_OPERATIONS cannot follow $ref {ref!r}")
+            else:
+                walk(target, ref)
+        for k, v in node.items():
+            walk(v, f"{path}/{k}")
+
+    for item in spec.get("paths", {}).values():
+        for op in item.values():
+            if isinstance(op, dict) and op.get("operationId") in TOLERANT_OPERATIONS:
+                found.add(op["operationId"])
+                for status, response in op.get("responses", {}).items():
+                    if str(status).startswith("2"):
+                        walk(response, f"{op['operationId']}/responses/{status}")
+    for missing in sorted(TOLERANT_OPERATIONS - found):
+        unhandled.append(f"TOLERANT_OPERATIONS: no operation {missing!r} in the spec")
 
 
 def main(argv):
