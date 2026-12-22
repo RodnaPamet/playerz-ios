@@ -34,8 +34,17 @@ struct ProfileIdentityCard: View {
                             .padding(.horizontal, Theme.Spacing.s)
                             .padding(.vertical, Theme.Spacing.xs)
                             .background(Theme.Palette.chipIdle, in: .rect(cornerRadius: Theme.Spacing.s))
+                            // The chip grey is the card's own in dark mode: the
+                            // edge is what shows it is a badge, as on the chips.
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Theme.Spacing.s)
+                                    .strokeBorder(Theme.Palette.hairline, lineWidth: 1)
+                            )
                             // Wraps whole at the large sizes rather than running off the card.
                             .fixedSize(horizontal: false, vertical: true)
+                            // «(неокончателно)» is one word wider than the card
+                            // above accessibility3 and broke mid-word (#55).
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                             .padding(.top, 2)
                     }
                 }
@@ -76,6 +85,8 @@ struct ProfileHubTile: Identifiable {
 struct ProfileHubTiles: View {
     let tiles: [ProfileHubTile]
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Theme.Spacing.m) {
@@ -97,10 +108,14 @@ struct ProfileHubTiles: View {
             VStack(spacing: Theme.Spacing.s) {
                 ForEach(tiles) { tile in
                     button(tile) {
-                        HStack(spacing: Theme.Spacing.m) {
+                        // The icon above the word at the accessibility sizes:
+                        // beside it, «Резервации» broke mid-word (#55).
+                        let layout = typeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s))
+                            : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
+                        layout {
                             icon(tile)
                             Text(tile.title).font(Theme.Typography.rowTitle)
-                            Spacer(minLength: 0)
                         }
                         .padding(Theme.Spacing.l)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -135,6 +150,9 @@ struct ProfileHubTiles: View {
                         .padding(.horizontal, 5)
                         .frame(minWidth: 18, minHeight: 18)
                         .background(tile.calm ? Theme.Palette.accentFill : Theme.Palette.badge, in: .capsule)
+                        // At the largest sizes it grew over the icon; the
+                        // tile reads the number as its value.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .offset(x: 10, y: -8)
                 }
             }

@@ -7194,13 +7194,29 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Още нямате любими клубове. Натиснете сърцето на клуб."
+            "value": "Още нямате любими клубове."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No favourite clubs yet. Tap the heart on a club."
+            "value": "No favourite clubs yet."
+          }
+        }
+      }
+    },
+    "favourites.emptyHint": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натиснете сърцето на клуб и той ще е тук."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the heart on a club and it will be here."
           }
         }
       }
@@ -8369,6 +8385,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Note to the organiser (optional)"
+          }
+        }
+      }
+    },
+    "games.noteOver %lld": {
+      "localizations": {
+        "bg": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld знак над лимита."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld знака над лимита."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld character over the limit."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld characters over the limit."
+                }
+              }
+            }
           }
         }
       }
@@ -11352,13 +11408,29 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Какво не е наред? Клубът ще го прочете. (по желание)"
+            "value": "Какво не е наред? Клубът ще го прочете."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What is wrong? The club will read it. (optional)"
+            "value": "What is wrong? The club will read it."
+          }
+        }
+      }
+    },
+    "myBookings.result.rejectNoteHint": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По желание"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
           }
         }
       }
@@ -21213,6 +21285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filters"
+          }
+        }
+      }
+    },
+    "venues.filters.clearAll": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изчисти филтрите"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear filters"
           }
         }
       }

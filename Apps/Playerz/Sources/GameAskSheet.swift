@@ -45,7 +45,7 @@ struct GameAskSheet: View {
                     if note.count > noteMax {
                         Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
                     }
-                    Text(String(localized: "games.noteHint \(noteMax - note.count)"))
+                    Text(GameText.noteHint(left: noteMax - note.count))
                 }
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(note.count > noteMax ? 1 : 0.72))

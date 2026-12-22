@@ -48,11 +48,14 @@ struct PlayerzApp: App {
 }
 
 extension PlayerzApp {
-    /// The app, or in a DEBUG launch with `PLAYERZ_PITCHES=1` the sports' surfaces.
+    /// The app, or in a DEBUG launch with `PLAYERZ_PITCHES=1` the sports' surfaces
+    /// (`PLAYERZ_HARNESS`: one screen with made-up data, DebugHarness).
     @ViewBuilder private var launchView: some View {
         #if DEBUG
         if DebugLaunch.pitches {
             SportPitchGallery()
+        } else if let harness = DebugLaunch.harness {
+            DebugHarness(what: harness)
         } else {
             RootView(session: session)
         }

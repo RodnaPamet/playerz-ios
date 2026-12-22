@@ -36,24 +36,37 @@ private struct BrandPillButton: View {
     let filled: Bool
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // At the accessibility sizes a label takes two or three lines: the
+        // whole width, so a word is not broken («филтрит/е»), and a rounded
+        // rectangle, as a capsule's round ends cut the lines' corners off.
+        let large = typeSize.isAccessibilitySize
         configuration.label
             .font(Theme.Typography.button)
             .multilineTextAlignment(.center)
             .foregroundStyle(filled ? Theme.Palette.onAccent : Theme.Palette.accentText)
-            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.horizontal, large ? Theme.Spacing.l : Theme.Spacing.xl)
             .padding(.vertical, Theme.Spacing.m)
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 50)
+            .frame(maxWidth: fullWidth || large ? .infinity : nil, minHeight: 50)
             .background {
-                if filled {
-                    Capsule().fill(Theme.Palette.actionFill)
+                if large {
+                    outline(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 } else {
-                    Capsule().strokeBorder(Theme.Palette.accentText, lineWidth: 1.5)
+                    outline(Capsule())
                 }
             }
-            .contentShape(.capsule)
+            .contentShape(.rect(cornerRadius: large ? Theme.Radius.card : 25))
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+    }
+
+    @ViewBuilder private func outline(_ shape: some InsettableShape) -> some View {
+        if filled {
+            shape.fill(Theme.Palette.actionFill)
+        } else {
+            shape.strokeBorder(Theme.Palette.accentText, lineWidth: 1.5)
+        }
     }
 }
 

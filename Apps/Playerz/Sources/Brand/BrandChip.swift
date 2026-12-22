@@ -156,6 +156,9 @@ struct BrandFilterLabel: View {
                         .padding(.horizontal, 5)
                         .frame(minWidth: 18, minHeight: 18)
                         .background(Theme.Palette.badge, in: .capsule)
+                        // At the largest sizes the count grew over half the
+                        // icon; it is read as the button's value anyway.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
             }
             .contentShape(.rect)

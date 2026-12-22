@@ -135,6 +135,17 @@ enum DebugLaunch {
     /// `PLAYERZ_NO_PUSH_PROMPT=1`: the first signed-in launch does not ask for
     /// notifications, so a screenshot is not covered by iOS's prompt.
     static var noPushPrompt: Bool { env["PLAYERZ_NO_PUSH_PROMPT"] == "1" }
+    /// `PLAYERZ_HARNESS=<what>`: one screen with made-up data and no server
+    /// or sign-in (DebugHarness), for the states a real account seldom has:
+    /// `home` (the shell on «Начало», with `PLAYERZ_CLUBS`), `dispute` (the
+    /// «Оспори» sheet, with `PLAYERZ_NOTE`), `identity` (the card at the top
+    /// of «Настройки», with every sport rated).
+    static var harness: String? { env["PLAYERZ_HARNESS"] }
+    /// `PLAYERZ_CLUBS=empty|failed|nomatch|favourites`: the club list in that state,
+    /// whatever the server says.
+    static var clubs: String? { env["PLAYERZ_CLUBS"] }
+    /// `PLAYERZ_NOTE=long` (past the limit) or any text: typed into a note.
+    static var note: String? { env["PLAYERZ_NOTE"] }
     #else
     static let credentials: (email: String, password: String)? = nil
     static let tab: Tab? = nil
@@ -193,6 +204,9 @@ enum DebugLaunch {
     static let open: String? = nil
     static let search: String? = nil
     static let noPushPrompt = false
+    static let harness: String? = nil
+    static let clubs: String? = nil
+    static let note: String? = nil
     #endif
 
     /// An id from the environment, or nil for `first` or `last`: that one is

@@ -95,6 +95,15 @@ add with that name typed, and `PLAYERZ_CIRCLE_PLAYER=<user id>` a player's card.
 `PLAYERZ_BOOKING_GAME=<id>` with `PLAYERZ_ADD_TO_GAME=circle|recent|search|vacant`
 opens «Добави в играта» over the hosted game, on that tab.
 
+Some states need no server at all. `PLAYERZ_HARNESS` opens one screen with
+made-up data (`DebugHarness.swift`): `home` is the shell on «Начало», signed
+out, with `PLAYERZ_CLUBS=empty|failed|nomatch|favourites` setting the club list;
+`dispute` is the «Оспори» sheet over a result (`PLAYERZ_NOTE=long` types past its
+limit); `identity` is the card at the top of «Настройки» with every sport rated.
+With `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`
+they show the largest text size; `PLAYERZ_SCROLL_END=1` opens «Начало» and
+`identity` at their end.
+
 Three things that trip a screenshot session:
 
 - A build with `CODE_SIGNING_ALLOWED=NO` cannot keep a session (the Keychain
