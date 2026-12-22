@@ -31,8 +31,9 @@ public struct BearerMiddleware: ClientMiddleware {
         "findVenuesNear",
         "getVenue",
         "getVenueAvailability",
-        // Which modules are on (#16): the same for everyone.
-        "getAppConfig",
+        // Not `getAppConfig` since playerz-ios#151: its `assistant` flag is
+        // per caller, and only the token says who that is. Signed out it is
+        // asked without one (`PlayerzSession.config()`).
         // A club's public page (#17): read signed out on the web too.
         "getClub",
         // The funnel beacon (#17): anonymous by construction.

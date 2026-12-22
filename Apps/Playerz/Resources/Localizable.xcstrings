@@ -7210,13 +7210,13 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Натиснете сърцето на клуб и той ще е тук."
+            "value": "Тук ще са любимите ви клубове. Натиснете сърцето на клуб, за да го добавите."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the heart on a club and it will be here."
+            "value": "Your favourite clubs will be here. Tap the heart on a club to add it."
           }
         }
       }

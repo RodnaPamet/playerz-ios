@@ -164,6 +164,18 @@ struct AssistantStreamTests {
         #expect(await AssistantAPI.isOffered(client: Playerz.client(baseURL: url, transport: down)) == nil)
     }
 
+    /// playerz-ios#151: `/config`'s flag decides when the server sent it,
+    /// whatever the memory list would say; only without one is the list asked.
+    @Test func theConfigFlagDecidesAndTheProbeOnlyWithoutIt() async {
+        let on = Canned(replies: ["listAssistantMemory": (200, #"{"data":{"items":[]}}"#)])
+        let off = Canned(replies: ["listAssistantMemory": (404, #"{"error":{"code":"ASSISTANT_DISABLED","message":"x"}}"#)])
+        let url = URL(string: "https://playerz.test/api/v1")!
+        #expect(await AssistantAPI.isOffered(flag: true, client: Playerz.client(baseURL: url, transport: off)) == true)
+        #expect(await AssistantAPI.isOffered(flag: false, client: Playerz.client(baseURL: url, transport: on)) == false)
+        #expect(await AssistantAPI.isOffered(flag: nil, client: Playerz.client(baseURL: url, transport: on)) == true)
+        #expect(await AssistantAPI.isOffered(flag: nil, client: Playerz.client(baseURL: url, transport: off)) == false)
+    }
+
     @Test func theServersSentenceOnlyInTheAppsLanguage() {
         #expect(ServerSentence.fits("Достигнахте дневния лимит.", bulgarian: true))
         #expect(!ServerSentence.fits("Daily limit reached.", bulgarian: true))

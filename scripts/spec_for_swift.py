@@ -46,7 +46,11 @@ send them until the server's change is deployed, and the app can ship first
 (green PRs merge, TestFlight uploads). A required key the answer lacks fails
 the whole decode, so for those listed in ABSENT_TOLERATED the rewrite drops
 them from `required`: the client reads them as optional and treats absent as
-empty. Remove an entry once prod has sent the key for a release.
+empty. `AppConfig.assistant` (projectZ#708) is one: a Swift `Bool` would fail
+every answer from an older server and the modules would fall back to
+`.unknown`, so it is optional in the copy and the app decides what an absent
+one means (playerz-ios#151: probe the old way). Remove an entry once prod has
+sent the key for a release.
 
     python3 scripts/spec_for_swift.py <server spec> <out>
 """
@@ -70,14 +74,16 @@ TOLERANT_OPERATIONS = {"getAppConfig"}
 OPEN_ENUMS = {"VenueAmenity"}
 
 # Required keys the client reads as optional, by the schema's JSON pointer:
-# new on the server, and not yet sent by prod (projectZ#667, server #777).
-# Without this a build that ships before the server is deployed fails every
-# venue list, the venue page and the club page. A schema or key that is not in
-# the spec is a warning: the server has not got it yet, or no longer requires it.
+# new on the server, and not sent by every server in use yet (projectZ#667,
+# server #777; projectZ#708, server #797). Without this a build that ships
+# before the server is deployed fails every venue list, the venue page and the
+# club page, or every /config answer. A schema or key that is not in the spec
+# is a warning: the server has not got it yet, or no longer requires it.
 ABSENT_TOLERATED = {
     "/components/schemas/VenueSummary": {"timezone", "amenities", "hours"},
     "/components/schemas/VenueDetail": {"amenities", "hours"},
     "/components/schemas/ClubPublic/properties/venues/items": {"amenities", "hours"},
+    "/components/schemas/AppConfig": {"assistant"},
 }
 
 

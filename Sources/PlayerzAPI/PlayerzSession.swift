@@ -301,15 +301,35 @@ public actor PlayerzSession {
         }
     }
 
-    /// The module switches (playerz-ios#16). Public, so asked without the
-    /// session; nil when the server could not be asked or answered something
-    /// else, and the caller keeps what it knew.
+    /// The module switches (playerz-ios#16).
     public func modules() async -> Modules? {
-        guard let response = try? await anonymous.getAppConfig(),
-            case let .ok(ok) = response,
-            let data = try? ok.body.json.data
-        else { return nil }
-        return Modules(data.modules)
+        await config()?.modules
+    }
+
+    /// `GET /config`: the module switches, and whether this caller may ask
+    /// «Асистент» (playerz-ios#151, projectZ#708). Nil when the server could
+    /// not be asked or answered something else, and the caller keeps what it
+    /// knew.
+    ///
+    /// Signed in, it goes with the session's token: the flag is per caller,
+    /// and a call without a token always answers `false`. If that read fails
+    /// in any way (a 401, a refresh that could not happen, no answer) the
+    /// switches are asked again without the token, and the flag is left
+    /// unknown rather than taken from an answer that cannot know it. Nothing
+    /// here signs anyone out: only a refused refresh does that, as on every
+    /// call. Signed out, it goes without one, as before.
+    public func config() async -> AppConfig? {
+        if await isSignedIn, let read = Self.config(from: try? await client().getAppConfig()) {
+            return read
+        }
+        guard var read = Self.config(from: try? await anonymous.getAppConfig()) else { return nil }
+        if await isSignedIn { read.assistant = nil }
+        return read
+    }
+
+    private static func config(from response: Operations.getAppConfig.Output?) -> AppConfig? {
+        guard let response, case let .ok(ok) = response, let data = try? ok.body.json.data else { return nil }
+        return AppConfig(modules: Modules(data.modules), assistant: data.assistant)
     }
 
     /// The phone step, part one (playerz-ios#11): send a code to `number`, as
