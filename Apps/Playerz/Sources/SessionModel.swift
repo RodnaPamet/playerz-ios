@@ -474,14 +474,16 @@ final class SessionModel {
     /// Whether it offers «Асистент» is asked with them: both are switches
     /// that can change while the app is open.
     func refreshModules() async {
-        if let fresh = await session?.modules() { modules = fresh }
-        await refreshAssistant()
+        let config = await session?.config()
+        if let fresh = config?.modules { modules = fresh }
+        await refreshAssistant(flag: config?.assistant)
     }
 
     // MARK: - «Асистент» (#122, projectZ#704)
 
-    /// The server offers the assistant: `ASSISTANT_ENABLED` on. No module
-    /// says so, so it is asked of the memory list, which answers 404
+    /// The server offers the assistant to this account: `GET /config`'s
+    /// `assistant` flag, read with the token (#151). A server deployed before
+    /// the flag is asked of the memory list instead, which answers 404
     /// `ASSISTANT_DISABLED` while it is off. Off until the server says.
     private(set) var assistantOffered = false
     /// Refused for this account (403 `ASSISTANT_PLAYERS_ONLY`): hidden until
@@ -491,14 +493,15 @@ final class SessionModel {
     /// The launcher and «Какво помни асистентът» are shown.
     var showsAssistant: Bool { assistantOffered && !assistantRefused }
 
-    /// Re-asked on launch and on every return to the foreground. A failed
+    /// Re-asked on launch and on every return to the foreground, with the
+    /// modules. `flag` is what `/config` said, nil when it did not. A failed
     /// read keeps what was known.
-    func refreshAssistant() async {
+    private func refreshAssistant(flag: Bool?) async {
         guard let client = await client() else {
             assistantOffered = false
             return
         }
-        if let offered = await AssistantAPI.isOffered(client: client) { assistantOffered = offered }
+        if let offered = await AssistantAPI.isOffered(flag: flag, client: client) { assistantOffered = offered }
     }
 
     /// A question refused because the assistant is not here: the button goes.

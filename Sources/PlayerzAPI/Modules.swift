@@ -33,3 +33,18 @@ public struct Modules: Sendable, Equatable {
         )
     }
 }
+
+/// What `GET /config` answers (`PlayerzSession.config()`).
+public struct AppConfig: Sendable, Equatable {
+    public var modules: Modules
+    /// «Асистент» is open to this caller (projectZ#708). Nil when the server
+    /// did not say: one deployed before the flag, or an answer read without
+    /// the token while signed in. `AssistantAPI.isOffered(flag:client:)`
+    /// then asks the old way.
+    public var assistant: Bool?
+
+    public init(modules: Modules, assistant: Bool?) {
+        self.modules = modules
+        self.assistant = assistant
+    }
+}

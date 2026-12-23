@@ -127,6 +127,15 @@ public enum AssistantAPI {
         return stream
     }
 
+    /// Whether to offer the assistant (playerz-ios#151): the `assistant`
+    /// flag of `GET /config` when the server sent one, which already says
+    /// players only; the memory-list probe below only when it did not (a
+    /// server deployed before projectZ#708). Nil when it could not be told.
+    public static func isOffered(flag: Bool?, client: Client) async -> Bool? {
+        if let flag { return flag }
+        return await isOffered(client: client)
+    }
+
     /// Whether this server offers the assistant: `GET /me/assistant-memory`
     /// answers 404 `ASSISTANT_DISABLED` while it is off, and is readable while
     /// only the memory is off. Nil when it could not be told (offline, a
