@@ -1,6 +1,7 @@
 #if DEBUG
 import PlayerzAPI
 import SwiftUI
+import UIKit
 
 /// DEBUG only (`PLAYERZ_HARNESS`, DebugLaunch): a screen in a state a real
 /// account seldom shows, with made-up data and no server or sign-in, for a
@@ -13,6 +14,8 @@ struct DebugHarness: View {
         case "home": HarnessHome()
         case "dispute": HarnessDispute()
         case "venueinfo": HarnessVenueInfo()
+        case "picture": HarnessPicture()
+        case "playerCard": HarnessPlayerCard()
         default: HarnessIdentity()
         }
     }
@@ -153,6 +156,93 @@ private struct HarnessIdentity: View {
             .brandPage()
             .navigationTitle(String(localized: "profile.settings"))
             .brandHeader(.back(String(localized: "profile.settings")))
+        }
+    }
+}
+
+/// The card at the top of «Настройки» with its picture as the button that
+/// changes it (projectZ#668), in the state `PLAYERZ_PICTURE` names: `none`
+/// (the initials), `set`, `uploading`, `refused`, `menu` (the choice open),
+/// `remove` (asked before removing). Nothing is sent.
+private struct HarnessPicture: View {
+    @State private var session = SessionModel()
+    @State private var model = ProfilePictureModel()
+
+    private var state: String { DebugLaunch.picture ?? "set" }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                        ProfileIdentityCard(
+                            name: "Иван Петров",
+                            email: "ivan-iosdemo@playerz.test",
+                            levels: [GameText.sport("PADEL") + " · " + RatingText.level(4, provisional: false)]
+                        ) {
+                            ProfilePictureButton(
+                                name: "Иван Петров", avatarUrl: nil, url: nil,
+                                model: model, session: session
+                            ) { _ in }
+                        }
+                        ProfilePictureLine(model: model)
+                    }
+                    ProfileHubTiles(tiles: [
+                        .init(id: "games", title: String(localized: "tab.games"), systemImage: "figure.tennis", count: 2, calm: true) {},
+                        .init(id: "bookings", title: String(localized: "tab.bookings"), systemImage: "calendar", count: 1, calm: true) {},
+                    ])
+                }
+                .padding(.horizontal, Theme.Spacing.l)
+                .padding(.bottom, Theme.Spacing.l)
+            }
+            .brandPage()
+            .navigationTitle(String(localized: "profile.settings"))
+            .brandHeader(.back(String(localized: "profile.settings")))
+        }
+        .task {
+            switch state {
+            case "none": model.show(nil, busy: false, line: nil)
+            case "uploading": model.show(Self.photo, busy: true, line: (String(localized: "profile.picture.uploading"), false))
+            case "refused": model.show(nil, busy: false, line: (ProfilePictureModel.text(.unreadable), true))
+            default: model.show(Self.photo, busy: false, line: nil)
+            }
+        }
+    }
+
+    /// A made-up photo: a court-green square with a player on it.
+    static let photo: UIImage = {
+        let side = 256.0
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            let colors = [UIColor(red: 0.16, green: 0.45, blue: 0.33, alpha: 1).cgColor,
+                          UIColor(red: 0.55, green: 0.78, blue: 0.42, alpha: 1).cgColor]
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(
+                    gradient, start: .zero, end: CGPoint(x: side, y: side), options: []
+                )
+            }
+            let symbol = UIImage(systemName: "figure.tennis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 150, weight: .bold))?
+                .withTintColor(.white, renderingMode: .alwaysOriginal)
+            symbol?.draw(in: CGRect(x: 48, y: 40, width: 160, height: 176))
+        }
+    }()
+}
+
+/// A player's card with a picture, and the band's menu that reports it
+/// (projectZ#668); `PLAYERZ_OPEN=report` opens the report sheet. Nothing is sent.
+private struct HarnessPlayerCard: View {
+    @State private var session = SessionModel()
+
+    var body: some View {
+        NavigationStack {
+            PlayerCardView(
+                preview: .init(
+                    userId: "u-harness",
+                    name: "Мария Георгиева",
+                    avatarUrl: "/media/avatars/u-harness/upload-0.webp",
+                    sports: [.init(sport: "PADEL", level: 4, rating: nil), .init(sport: "TENNIS", level: 3, rating: nil)]
+                ),
+                session: session
+            )
         }
     }
 }

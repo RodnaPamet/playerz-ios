@@ -2,12 +2,15 @@ import SwiftUI
 
 /// Who is signed in, at the top of Профил: the picture or the initials, the
 /// name, the email, and each sport's level when the server gives one.
-struct ProfileIdentityCard: View {
+///
+/// The picture is a slot: «Настройки» puts the button there that changes it
+/// (projectZ#668), with its own VoiceOver element; the words are one more.
+struct ProfileIdentityCard<Picture: View>: View {
     let name: String
     let email: String
-    let avatarURL: URL?
     /// «Падел · Ниво 4,0», one per sport.
     let levels: [String]
+    @ViewBuilder let picture: () -> Picture
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -19,7 +22,7 @@ struct ProfileIdentityCard: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.m))
                 : AnyLayout(HStackLayout(alignment: .center, spacing: Theme.Spacing.l))
             layout {
-                BrandAvatar(name: name, url: avatarURL, side: 64)
+                picture()
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(name)
                         .font(Theme.Typography.cardTitle)
@@ -48,10 +51,10 @@ struct ProfileIdentityCard: View {
                             .padding(.top, 2)
                     }
                 }
+                .accessibilityElement(children: .combine)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
     }
 
     /// An address that may break only after «@» and before a dot: at the large
@@ -62,6 +65,15 @@ struct ProfileIdentityCard: View {
         return email
             .replacingOccurrences(of: "@", with: "@" + gap)
             .replacingOccurrences(of: ".", with: gap + ".")
+    }
+}
+
+extension ProfileIdentityCard where Picture == BrandAvatar {
+    /// The picture as it is, not a button: the initials when there is none.
+    init(name: String, email: String, avatarURL: URL?, levels: [String]) {
+        self.init(name: name, email: email, levels: levels) {
+            BrandAvatar(name: name, url: avatarURL, side: 64)
+        }
     }
 }
 

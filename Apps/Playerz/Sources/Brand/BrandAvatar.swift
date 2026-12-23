@@ -7,15 +7,19 @@ struct BrandAvatar: View {
     let name: String?
     var url: URL?
     var systemImage: String?
+    /// A picture already on the phone (one just chosen, projectZ#668): shown
+    /// in place of `url`, with no download and no initials in between.
+    var image: Image?
 
     /// Grows with the text beside it, up to a point: at the largest sizes
     /// the words need the row's width more than the picture does.
     @ScaledMetric private var scaled: CGFloat
 
-    init(name: String?, url: URL? = nil, systemImage: String? = nil, side: CGFloat = 44) {
+    init(name: String?, url: URL? = nil, systemImage: String? = nil, image: Image? = nil, side: CGFloat = 44) {
         self.name = name
         self.url = url
         self.systemImage = systemImage
+        self.image = image
         _scaled = ScaledMetric(wrappedValue: side, relativeTo: .headline)
         base = side
     }
@@ -26,7 +30,9 @@ struct BrandAvatar: View {
     var body: some View {
         ZStack {
             Theme.Palette.chipIdle
-            if let url {
+            if let image {
+                image.resizable().scaledToFill()
+            } else if let url {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFill()
