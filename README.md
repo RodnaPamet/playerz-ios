@@ -43,6 +43,12 @@ turns into a decoder that fails on any key it does not know, so adding an
 `TOLERANT_OPERATIONS` in the script get their success answers opened the same
 way.
 
+Keys the server has just made required but prod does not send yet are listed
+in `ABSENT_TOLERATED` (projectZ#667: a venue's `hours`, `amenities` and a
+card's `timezone`). The rewrite drops them from `required`, so a build that
+ships before the server is deployed still reads every venue, and the app
+treats an absent key as empty. Take an entry out once prod sends the key.
+
 ## Building and testing
 
     make build
@@ -106,7 +112,9 @@ Some states need no server at all. `PLAYERZ_HARNESS` opens one screen with
 made-up data (`DebugHarness.swift`): `home` is the shell on «Начало», signed
 out, with `PLAYERZ_CLUBS=empty|failed|nomatch|favourites` setting the club list;
 `dispute` is the «Оспори» sheet over a result (`PLAYERZ_NOTE=long` types past its
-limit); `identity` is the card at the top of «Настройки» with every sport rated.
+limit); `identity` is the card at the top of «Настройки» with every sport rated;
+`venueinfo` is a club card with its free times over a venue's «Работно време»
+and «Удобства».
 With `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`
 they show the largest text size; `PLAYERZ_SCROLL_END=1` opens «Начало» and
 `identity` at their end.

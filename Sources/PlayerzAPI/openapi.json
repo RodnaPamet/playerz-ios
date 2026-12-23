@@ -399,7 +399,7 @@
       "get": {
         "operationId": "listVenues",
         "summary": "Search venues",
-        "description": "Public, unauthenticated, cross-tenant venue search. Returns ACTIVE venues only, ordered by `id` ascending, paged with an opaque keyset cursor.\n\nThe response is the PAGE envelope: `{\"data\":{\"items\":[...],\"nextCursor\":...}}`.\n\nOnly `sport` is ever rejected: a value outside the SportType enum is a 400 `BAD_REQUEST` (#334). Unparseable numbers fall back to the default, and `limit` is clamped, never refused.",
+        "description": "Public, unauthenticated, cross-tenant venue search. Returns ACTIVE venues only, ordered by `id` ascending, paged with an opaque keyset cursor.\n\nThe response is the PAGE envelope: `{\"data\":{\"items\":[...],\"nextCursor\":...}}`.\n\nOnly `sport` is ever rejected: a value outside the SportType enum is a 400 `BAD_REQUEST` (#334). Unparseable numbers fall back to the default, and `limit` is clamped, never refused.\n\nEach card carries `nextFreeStarts` (#667): the next three free starts from now, for `sport` when given, today and then tomorrow at the venue. Worked out for the whole page at once.",
         "tags": [
           "Venues"
         ],
@@ -533,7 +533,7 @@
       "get": {
         "operationId": "findVenuesNear",
         "summary": "Venues near a point",
-        "description": "Public, unauthenticated, cross-tenant geo search, ordered by ascending distance and capped at 50 results.\n\nDeliberately NOT paginated: there is no cursor, and `data.paginated` is always false. A distance-ordered cursor cannot be stable while the caller moves, so the way to see more is a larger `radiusKm`.\n\nThe response is the plain `ok()` envelope: `{\"data\":{\"venues\":[...],\"radiusKm\":...,\"maxResults\":...,\"paginated\":false}}`. Each item is a `NearVenue`: a `VenueSummary` plus `distanceKm` (#667), and the list's filters (`q`, `city`, `sport`, `indoor`, `maxPrice`) apply.",
+        "description": "Public, unauthenticated, cross-tenant geo search, ordered by ascending distance and capped at 50 results.\n\nDeliberately NOT paginated: there is no cursor, and `data.paginated` is always false. A distance-ordered cursor cannot be stable while the caller moves, so the way to see more is a larger `radiusKm`.\n\nThe response is the plain `ok()` envelope: `{\"data\":{\"venues\":[...],\"radiusKm\":...,\"maxResults\":...,\"paginated\":false}}`. Each item is a `NearVenue`: a `VenueSummary` plus `distanceKm` (#667), and the list's filters (`q`, `city`, `sport`, `indoor`, `maxPrice`) apply. Each card carries `nextFreeStarts` (#667), as on `GET /venues`, for the cards returned.",
         "tags": [
           "Venues"
         ],
@@ -2901,7 +2901,7 @@
             }
           },
           "404": {
-            "description": "`CASE_NOT_FOUND` — no case with that id.",
+            "description": "`CASE_NOT_FOUND` — no review case with that id. A message's case and a notice's case have their own routes and are not found here.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10754,6 +10754,154 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlatformMessageResolutionEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`BAD_REQUEST` — `decision` is not `APPROVE` or `REJECT`. `REASON_REQUIRED` — `note` was absent or shorter than 12 characters. `REASON_TOO_LONG` — `note` exceeded 500 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHORIZED` — no valid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PLATFORM_AUTHORITY_REQUIRED` — no live platform grant, or one that expired or was revoked. `PLATFORM_CAPABILITY_REQUIRED` — a live grant that does not carry `REVIEW_MODERATE`. Neither message names what is missing; the operator finds that in the log. `STEP_UP_REQUIRED` — this session has no second-factor step-up from the last 15 minutes; `POST /me/mfa/step-up` and retry. `MFA_ENROLMENT_REQUIRED` — the moderator has not turned on two-step verification. Both are refused BEFORE the audit row, so a refusal leaves none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`CASE_NOT_FOUND` — no case with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CASE_ALREADY_RESOLVED` — the case is not OPEN; another moderator decided it first. Nothing was changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Code `RATE_LIMITED`. 60 mutations per 60 seconds, keyed by client IP and shared across all v1 mutations from that IP. The body is the canonical `Error` envelope and omits `error.requestId`; the wait is in the `Retry-After` header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying, minimum 1.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "description": "Requests permitted per window (60).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Always `0` on this response.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Reset": {
+                "description": "Unix epoch seconds at which the window resets.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/platform/moderation/notice-cases/{id}/resolve": {
+      "post": {
+        "operationId": "resolvePlatformNoticeCase",
+        "summary": "Decide a notice of illegal content",
+        "tags": [
+          "Platform"
+        ],
+        "description": "A moderator decides a notice of illegal content (#715, DSA Art. 16) sent through the public form at /report. `APPROVE` means the content stays (the notice is not upheld); `REJECT` means the moderator removed the content, or restricted access to it, with that content's own tools first. The route removes nothing itself: it closes the case and, when the sender gave an email, queues the decision to them (what was decided, that a person decided it with no automated means, and how to object). Same capability (REVIEW_MODERATE), step-up and note as deciding a review; the note is never shown to the sender. The audit row is PLATFORM_NOTICE_KEPT or PLATFORM_NOTICE_REMOVED. Any other kind of case is `404 CASE_NOT_FOUND` here.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The case id, `caseId` in the queue.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveModerationCaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided.",
+            "headers": {
+              "X-API-Version": {
+                "description": "Contract version marker. Stamped on every v1 response, success included.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "x-request-id": {
+                "description": "Correlation id; matches `error.requestId` on failures and the id in the server logs.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformNoticeResolutionEnvelope"
                 }
               }
             }
@@ -18743,7 +18891,7 @@
             "schema": {
               "$ref": "#/components/schemas/SportType"
             },
-            "description": "The sport; without it, the one the caller played most."
+            "description": "The sport; without it, the one the caller played most. A sport the caller has neither played nor declared answers an empty page in that sport, not another sport's matches."
           },
           {
             "name": "cursor",
@@ -22714,6 +22862,34 @@
           "lng": {
             "type": "number",
             "description": "WGS-84 longitude, for a pin on the clubs map (#697)."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA zone, e.g. \"Europe/Sofia\" (#667): the zone `hours` are in, and the one to show `nextFreeStarts` in."
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueAmenity"
+            },
+            "description": "What the venue has besides its courts (#667), in the server's list order. Empty when the club has ticked none."
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueOpeningDay"
+            },
+            "maxItems": 7,
+            "description": "The days the venue opens (#667), one entry per day, ordered by `dayOfWeek`. A day that is not listed is CLOSED. Empty when the club has not given its hours: show nothing then, not \"closed every day\". Display only; booking follows each court's own hours."
+          },
+          "nextFreeStarts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "maxItems": 3,
+            "description": "The card's free-time chips (#667): the next three starts from now at which some ACTIVE court of the venue is free for its minimum booking, ascending, RFC 3339 UTC. Only courts of `sport` when the request filters by one; every court otherwise. Today at the venue first, then tomorrow when today runs out; never further. Worked out by the same arithmetic as `GET /venues/{id}/availability`, so each is a start a court there offers. Fewer than three, or empty, when there are not that many (a venue booked solid today and tomorrow is `[]`). OPTIONAL: present on `GET /venues` and `GET /venues/near` only, and absent there when the server could not work them out for the page; a client must treat absent as \"unknown\", not as \"nothing free\". Show them in `timezone`."
           }
         }
       },
@@ -22760,7 +22936,7 @@
       },
       "VenueDetail": {
         "type": "object",
-        "description": "Full public venue, as produced by `toVenueDetail`. Written out in full rather than as an allOf of VenueSummary so generated clients get one flat struct. Deliberately absent: `email`, `tenantId`, `cancellationPolicyJson`, `amenityIds`, `geog`, `createdAt`, `updatedAt`. Photos are `cover` and `photos` (#366); amenities are loaded by the query but NOT serialised by the DTO.",
+        "description": "Full public venue, as produced by `toVenueDetail`. Written out in full rather than as an allOf of VenueSummary so generated clients get one flat struct. Deliberately absent: `email`, `tenantId`, `cancellationPolicyJson`, `geog`, `createdAt`, `updatedAt`, and `nextFreeStarts` (the venue's own times are `GET /venues/{id}/availability`). Photos are `cover` and `photos` (#366); the opening hours and amenities are `hours` and `amenities` (#667).",
         "required": [
           "id",
           "slug",
@@ -22912,7 +23088,7 @@
             ]
           },
           "openingHours": {
-            "description": "The venue's `openingHoursJson` column, passed through verbatim. No shape is enforced anywhere in the codebase and nothing else reads it; the column default is `{}`. Modelled as free-form JSON on purpose — do not generate a typed struct for it."
+            "description": "The venue's legacy `openingHoursJson` column, passed through verbatim: nothing writes it, so it is `{}`. Modelled as free-form JSON on purpose — do not generate a typed struct for it. The hours a club gives are `hours` (#667)."
           },
           "photos": {
             "type": "array",
@@ -22931,6 +23107,21 @@
             "type": "integer",
             "minimum": 0,
             "description": "Hours before a start when a player can no longer cancel, and a game on the booking stops taking requests (#697). A new game can only open on an hour later than this."
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueAmenity"
+            },
+            "description": "What the venue has besides its courts (#667), in the server's list order. Empty when the club has ticked none."
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueOpeningDay"
+            },
+            "maxItems": 7,
+            "description": "The days the venue opens (#667), one entry per day, ordered by `dayOfWeek`. A day that is not listed is CLOSED. Empty when the club has not given its hours: show nothing then, not \"closed every day\". Display only; booking follows each court's own hours."
           }
         }
       },
@@ -24279,7 +24470,7 @@
       },
       "PlatformModerationCase": {
         "title": "PlatformModerationCase",
-        "description": "One open case: a review of a venue or (#551) of a coach, or (#375) a reported message or conversation. `subject` says which.",
+        "description": "One open case: a review of a venue or (#551) of a coach, (#375) a reported message or conversation, or (#715) a notice of illegal content from the public form. `subject` says which.",
         "oneOf": [
           {
             "$ref": "#/components/schemas/PlatformModerationReviewCase"
@@ -24289,6 +24480,9 @@
           },
           {
             "$ref": "#/components/schemas/PlatformModerationChatCase"
+          },
+          {
+            "$ref": "#/components/schemas/PlatformModerationNoticeCase"
           }
         ],
         "discriminator": {
@@ -26881,7 +27075,9 @@
               "REVIEW_REFUSED",
               "CIRCLE_REQUESTED",
               "CIRCLE_ACCEPTED",
-              "GAME_INVITED"
+              "GAME_INVITED",
+              "NOTICE_RECEIVED",
+              "NOTICE_DECIDED"
             ],
             "description": "Treat an unknown value as a generic notification: kinds are added over time.",
             "x-open-enum": true
@@ -29995,6 +30191,44 @@
           }
         }
       },
+      "PlatformNoticeResolution": {
+        "type": "object",
+        "title": "PlatformNoticeResolution",
+        "required": [
+          "caseId",
+          "status",
+          "notified"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "description": "`APPROVED`: the content stays. `REJECTED`: it was removed or restricted."
+          },
+          "notified": {
+            "type": "boolean",
+            "description": "The decision was queued to the sender’s email. False when they gave none."
+          }
+        }
+      },
+      "PlatformNoticeResolutionEnvelope": {
+        "type": "object",
+        "title": "PlatformNoticeResolutionEnvelope",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlatformNoticeResolution"
+          }
+        }
+      },
       "SetClubStatusRequest": {
         "type": "object",
         "required": [
@@ -30918,6 +31152,21 @@
                     "object",
                     "null"
                   ]
+                },
+                "amenities": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VenueAmenity"
+                  },
+                  "description": "As `VenueSummary.amenities` (#667)."
+                },
+                "hours": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VenueOpeningDay"
+                  },
+                  "maxItems": 7,
+                  "description": "As `VenueSummary.hours` (#667): a day not listed is closed; empty when not given."
                 }
               }
             }
@@ -32970,6 +33219,100 @@
                   "string",
                   "null"
                 ]
+              }
+            }
+          }
+        }
+      },
+      "PlatformModerationNoticeCase": {
+        "type": "object",
+        "title": "PlatformModerationNoticeCase",
+        "description": "A notice of illegal content (#715, DSA Art. 16) from anyone, with or without an account: where the content is, the kind the sender named, why they say it is illegal, and who they are. Unlike a player's report, it names its sender: the Act asks for a name and an email so the platform can weigh and answer the notice.",
+        "required": [
+          "subject",
+          "caseId",
+          "reason",
+          "openedAt",
+          "notice"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "const": "ILLEGAL_CONTENT_NOTICE"
+          },
+          "caseId": {
+            "type": "string",
+            "description": "Pass to `/platform/moderation/notice-cases/{id}/resolve`. Also the cursor value."
+          },
+          "reason": {
+            "type": "string",
+            "description": "`dsa_notice`."
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notice": {
+            "type": "object",
+            "required": [
+              "id",
+              "contentUrl",
+              "category",
+              "explanation",
+              "notifier",
+              "locale",
+              "createdAt"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The notice reference the sender was given."
+              },
+              "contentUrl": {
+                "type": "string",
+                "description": "The address the sender named, on playerz.bg. The sender’s text: shown, not followed blindly."
+              },
+              "category": {
+                "type": "string",
+                "description": "`csam`, `terrorism`, `hate`, `violence`, `privacy`, `intellectualProperty`, `fraud` or `other`. An open string."
+              },
+              "explanation": {
+                "type": "string",
+                "description": "Why the sender says it is illegal, as written."
+              },
+              "notifier": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email"
+                ],
+                "description": "Both null for an anonymous notice about child sexual abuse material, which the Act allows, or once the retention sweep has cleared them (6 months after the decision).",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "locale": {
+                "type": "string",
+                "enum": [
+                  "bg",
+                  "en"
+                ],
+                "description": "The language the form was read in; the emails use it."
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
               }
             }
           }
@@ -38859,6 +39202,54 @@
           "teamId": {
             "type": "string",
             "description": "A team the caller made or plays in."
+          }
+        }
+      },
+      "VenueAmenity": {
+        "type": "string",
+        "x-known-values": [
+          "PARKING",
+          "CHANGING_ROOMS",
+          "SHOWERS",
+          "LOCKERS",
+          "FLOODLIGHTS",
+          "EQUIPMENT_RENTAL",
+          "CAFE",
+          "ACCESSIBLE"
+        ],
+        "description": "Something a venue has besides its courts (#667), as the club ticks it in the club admin. The list lives in the server's code (`VENUE_AMENITIES`, src/lib/venues/facilities.ts) with its Bulgarian and English labels; clients label the codes themselves. More may be added: a client should skip a code it does not know rather than fail.",
+        "x-open-enum": true
+      },
+      "VenueOpeningDay": {
+        "type": "object",
+        "description": "One day a venue opens and its hours (#667), as the club gave them in the club admin. Display only: what can be booked is each court's own hours (`GET /venues/{id}/availability`).",
+        "required": [
+          "dayOfWeek",
+          "open",
+          "close"
+        ],
+        "properties": {
+          "dayOfWeek": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 = Sunday to 6 = Saturday, as `CoachTeachingHours`."
+          },
+          "open": {
+            "type": "string",
+            "pattern": "^\\d{2}:\\d{2}$",
+            "description": "`HH:MM` in the venue's `timezone`, on the quarter hour.",
+            "examples": [
+              "08:00"
+            ]
+          },
+          "close": {
+            "type": "string",
+            "pattern": "^\\d{2}:\\d{2}$",
+            "description": "`HH:MM`, after `open`, on the quarter hour. `24:00` means open until midnight.",
+            "examples": [
+              "22:00"
+            ]
           }
         }
       }

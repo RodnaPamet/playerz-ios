@@ -288,6 +288,13 @@ struct VenueDetailView: View {
         if !coaches.isEmpty {
             VenueCoachesSection(coaches: coaches, venueId: venueId, session: session)
         }
+
+        // What the club gave in «Информация» (projectZ#667), after the hours
+        // to book as on the web; each left out while the club has not filled it in.
+        if let venue = model.venue {
+            VenueHoursSection(days: VenueWeek.days(venue.hours, timezone: venue.timezone))
+            VenueAmenitiesSection(codes: venue.amenities)
+        }
     }
 
     /// The places of the club's grid, in its order: what a place's screen swipes through.
@@ -342,8 +349,8 @@ struct VenueDetailView: View {
 }
 
 /// The top of a venue's screen: its cover (the club's photo, or the drawn
-/// band), then what the server says of it. Only what `GET /venues/{id}`
-/// carries: no opening hours line (free-form JSON) and no amenities.
+/// band), then what the server says of it. Its opening hours and amenities
+/// are sections of their own, further down (VenueInfoSections).
 private struct VenueHero: View {
     let venue: Components.Schemas.VenueDetail
     let serverURL: String

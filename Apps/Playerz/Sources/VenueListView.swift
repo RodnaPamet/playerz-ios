@@ -394,12 +394,20 @@ struct VenueListView: View {
 }
 
 /// One club: its cover (the club's photo, or a drawn band while it has none),
-/// its initial, its name, where it is, and what is known of it as chips.
-private struct VenueCard: View {
+/// its initial, its name, where it is, and what is known of it as chips;
+/// under them its next free times (projectZ#667), which drop off as they pass.
+struct VenueCard: View {
     let row: VenueListModel.Row
     let serverURL: String
 
     var body: some View {
+        // Each minute: a free time that has begun leaves the card.
+        TimelineView(.everyMinute) { context in
+            card(now: context.date)
+        }
+    }
+
+    private func card(now: Date) -> some View {
         BrandCoverCard(coverHeight: 132) {
             VenueCover(photo: row.cover, seed: row.id, serverURL: serverURL, sport: row.sports.first)
         } logo: {
@@ -421,21 +429,24 @@ private struct VenueCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 VenueCardTags(price: priceLine, pricePlain: row.fromPriceCents == nil, rating: rating, sports: row.sports)
                     .padding(.top, Theme.Spacing.xs)
+                FreeStartChips(starts: row.freeStarts, timezone: row.timezone, now: now)
             }
             .multilineTextAlignment(.leading)
         }
         // One utterance per club. Left alone, VoiceOver reads each chip as a
         // fragment, and a bare "4,5 (12)" says nothing.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
+        .accessibilityLabel(spoken(now: now))
     }
 
     private var rating: (shown: String, spoken: String)? {
         VenueFacts.rating(row.avgRating, count: row.reviewCount)
     }
 
-    private var spoken: String {
-        ([row.name, placeLine] + [priceLine, rating?.spoken].compactMap { $0 } + VenueFacts.sports(row.sports))
+    private func spoken(now: Date) -> String {
+        let free = VenueInfoText.spoken(row.freeStarts, timezone: row.timezone, now: now)
+        return ([row.name, placeLine] + [priceLine, rating?.spoken].compactMap { $0 } + VenueFacts.sports(row.sports)
+            + [free].compactMap { $0 })
             .joined(separator: ", ")
     }
 

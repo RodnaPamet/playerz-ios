@@ -145,7 +145,8 @@ enum DebugLaunch {
     /// or sign-in (DebugHarness), for the states a real account seldom has:
     /// `home` (the shell on «Начало», with `PLAYERZ_CLUBS`), `dispute` (the
     /// «Оспори» sheet, with `PLAYERZ_NOTE`), `identity` (the card at the top
-    /// of «Настройки», with every sport rated).
+    /// of «Настройки», with every sport rated), `venueinfo` (a club card's free
+    /// times and a venue's «Работно време» and «Удобства», projectZ#667).
     static var harness: String? { env["PLAYERZ_HARNESS"] }
     /// `PLAYERZ_CLUBS=empty|failed|nomatch|favourites`: the club list in that state,
     /// whatever the server says.

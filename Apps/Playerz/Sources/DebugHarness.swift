@@ -1,4 +1,5 @@
 #if DEBUG
+import PlayerzAPI
 import SwiftUI
 
 /// DEBUG only (`PLAYERZ_HARNESS`, DebugLaunch): a screen in a state a real
@@ -11,6 +12,7 @@ struct DebugHarness: View {
         switch what {
         case "home": HarnessHome()
         case "dispute": HarnessDispute()
+        case "venueinfo": HarnessVenueInfo()
         default: HarnessIdentity()
         }
     }
@@ -49,6 +51,70 @@ private struct HarnessDispute: View {
                     .brandSheet(isPresented: $rejecting, detents: RejectResultSheet.detents(for: typeSize)) {
                         RejectResultSheet(note: note) { _ in rejecting = false }
                     }
+                }
+            }
+            .brandPage()
+            .navigationTitle(Text(verbatim: "Демо клуб"))
+            .brandHeader(.back("Демо клуб"))
+        }
+    }
+}
+
+/// A club's card with its free times, then the venue page's «Работно време»
+/// and «Удобства» (projectZ#667), one unknown amenity among them left out.
+private struct HarnessVenueInfo: View {
+    private static let zone = "Europe/Sofia"
+
+    /// The next two half hours from now, and tomorrow 08:00, at the venue.
+    private static var starts: [Date] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
+        let now = Date()
+        let half = (now.timeIntervalSince1970 / 1800).rounded(.up) * 1800
+        let first = Date(timeIntervalSince1970: half + 1800)
+        let tomorrow = calendar.date(
+            bySettingHour: 8, minute: 0, second: 0,
+            of: calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        ) ?? now
+        return [first, first.addingTimeInterval(1800), tomorrow]
+    }
+
+    private var row: VenueListModel.Row {
+        VenueListModel.Row(
+            id: "harness", name: "Демо клуб", city: "София", country: "BG",
+            fromPriceCents: 2400, currency: "EUR", distanceKm: nil,
+            sports: ["TENNIS", "PADEL"], avgRating: 4.6, reviewCount: 18,
+            cover: nil, clubLogoUrl: nil, lat: 42.69, lng: 23.32,
+            freeStarts: Self.starts, timezone: Self.zone
+        )
+    }
+
+    private var hours: [Components.Schemas.VenueOpeningDay] {
+        (1...5).map { .init(dayOfWeek: $0, open: "08:00", close: "22:00") }
+            + [.init(dayOfWeek: 6, open: "09:00", close: "24:00")]
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                List {
+                    Section {
+                        VenueCard(row: row, serverURL: "https://playerz.test")
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    Group {
+                        VenueHoursSection(days: VenueWeek.days(hours, timezone: Self.zone)).id("hours")
+                        VenueAmenitiesSection(codes: ["SHOWERS", "SAUNA", "PARKING", "FLOODLIGHTS", "CAFE", "ACCESSIBLE"])
+                    }
+                    .brandListRow()
+                    Color.clear.frame(height: 1).listRowBackground(Color.clear).id("end")
+                }
+                // `PLAYERZ_SCROLL_END=1` opens at the end, `PLAYERZ_VENUE_AT=hours` at the week.
+                .task {
+                    guard DebugLaunch.scrollEnd || DebugLaunch.venueAt != nil else { return }
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if let at = DebugLaunch.venueAt { proxy.scrollTo(at, anchor: .top) } else { proxy.scrollTo("end", anchor: .bottom) }
                 }
             }
             .brandPage()

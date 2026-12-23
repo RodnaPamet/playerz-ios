@@ -66,6 +66,14 @@ struct CatalogueTests {
         #expect(missing.sorted() == [])
     }
 
+    /// The amenities are named by a key built from the code (VenueInfoText),
+    /// which the scan above cannot see.
+    @Test("every amenity the app knows has its words")
+    func amenitiesNamed() throws {
+        let catalogue = try Self.catalogue()
+        #expect(VenueAmenities.known.filter { catalogue["venue.amenity.\($0)"] == nil } == [])
+    }
+
     @Test("the account's code for the app's language")
     func languageCode() {
         #expect(AppLanguage.code(for: "en") == .en)
