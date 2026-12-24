@@ -171,18 +171,28 @@ enum GameText {
         }
     }
 
-    /// A half's name with its free places, as VoiceOver names the group:
-    /// «Отбор А, 1 свободно място».
+    /// A half's heading as VoiceOver reads it: its name, its count and its
+    /// free places, «Отбор А, 1 от 2, 1 свободно място».
     static func halfSpoken(_ halves: GameHalves, _ side: Components.Schemas.GameSide) -> String {
-        guard let free = halves.freeShown(side), free > 0 else { return sideName(side) }
-        return "\(sideName(side)), \(String(localized: "games.card.free \(free)"))"
+        let half = halves.half(side)
+        let counted = "\(sideName(side)), \(String(localized: "games.players \(half.taken) \(half.limit)"))"
+        guard let free = halves.freeShown(side), free > 0 else { return counted }
+        return "\(counted), \(String(localized: "games.card.free \(free)"))"
+    }
+
+    /// «Премести в отбор Б»: the booker's menu line, and what «Смени
+    /// страната» does.
+    static func moveTo(_ side: Components.Schemas.GameSide) -> String {
+        switch side {
+        case .A: String(localized: "games.sides.moveToA")
+        case .B: String(localized: "games.sides.moveToB")
+        }
     }
 
     /// The booker's menu line for `action`.
     static func sideAction(_ action: GameHalves.Action) -> String {
         switch action.kind {
-        case .move(to: .A): String(localized: "games.sides.moveToA")
-        case .move(to: .B): String(localized: "games.sides.moveToB")
+        case .move(to: let side): moveTo(side)
         case .full(.A): String(localized: "games.sides.fullA")
         case .full(.B): String(localized: "games.sides.fullB")
         case .swap(let other) where other.isYou: String(localized: "games.sides.swapWithMe")

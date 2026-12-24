@@ -253,15 +253,17 @@ struct GameDetailView: View {
                     organiserRow
                     divider
                 }
-                half(halves.a, of: halves)
+                // Players change only until the start (`BOOKING_PLAYERS_CLOSED`).
+                let movable = game.startTs > .now
+                half(halves.a, of: halves, movable: movable)
                 divider
-                half(halves.b, of: halves)
+                half(halves.b, of: halves, movable: movable)
                 if halves.either, halves.spotsLeft > 0 {
                     Text(String(localized: "games.sides.either \(halves.spotsLeft)"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                switchControl(halves)
+                if movable { switchControl(halves) }
                 if let sidesProblem {
                     Label(sidesProblem, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote.weight(.semibold))
@@ -271,7 +273,7 @@ struct GameDetailView: View {
         }
     }
 
-    private func half(_ half: GameHalves.Half, of halves: GameHalves) -> some View {
+    private func half(_ half: GameHalves.Half, of halves: GameHalves, movable: Bool) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(alignment: .firstTextBaseline) {
                 Text(GameText.sideName(half.side))
@@ -281,10 +283,13 @@ struct GameDetailView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
-            // The group says its name and free places.
-            .accessibilityHidden(true)
+            // One heading says the half's name, its count and its free
+            // places, so a half without named players is still announced.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(GameText.halfSpoken(halves, half.side))
+            .accessibilityAddTraits(.isHeader)
             ForEach(half.players.indices, id: \.self) { i in
-                sidePlayer(half.players[i], on: half.side, of: halves)
+                sidePlayer(half.players[i], on: half.side, of: halves, movable: movable)
             }
             if let free = halves.freeShown(half.side), free > 0 {
                 playerRow(symbol: "plus", title: String(localized: "games.card.free \(free)"), wanted: true)
@@ -292,14 +297,13 @@ struct GameDetailView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(GameText.halfSpoken(halves, half.side))
     }
 
-    private func sidePlayer(_ p: GameHalves.Player, on side: GameHalves.Side, of halves: GameHalves) -> some View {
+    private func sidePlayer(_ p: GameHalves.Player, on side: GameHalves.Side, of halves: GameHalves, movable: Bool) -> some View {
         let name = p.isYou
             ? String(localized: "games.seat.you")
             : p.firstName ?? String(localized: "games.organiserUnknown")
-        let actions = halves.bookerActions(for: p)
+        let actions = movable ? halves.bookerActions(for: p) : []
         return HStack(spacing: Theme.Spacing.s) {
             playerRow(
                 initial: p.isYou ? nil : p.firstName?.first,
@@ -342,7 +346,7 @@ struct GameDetailView: View {
             }
             .buttonStyle(.brandSecondary)
             .disabled(busy)
-            .accessibilityHint(GameText.sideName(to))
+            .accessibilityHint(GameText.moveTo(to))
         case .full?:
             Text(String(localized: "games.sides.switchFull"))
                 .font(.subheadline)
