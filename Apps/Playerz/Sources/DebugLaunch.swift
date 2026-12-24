@@ -149,8 +149,13 @@ enum DebugLaunch {
     /// times and a venue's «Работно време» and «Удобства», projectZ#667),
     /// `picture` (the identity card's picture as a button, with `PLAYERZ_PICTURE`),
     /// `playerCard` (a player's card with a picture; `PLAYERZ_OPEN=report`
+<<<<<<< HEAD
     /// opens its report sheet), `ranking` (the national place in each state,
     /// #155; `PLAYERZ_OPEN=list` opens the ranking).
+=======
+    /// opens its report sheet), `sides` (a game with two halves, with
+    /// `PLAYERZ_SIDES`).
+>>>>>>> 7683358 (Open games: pick, switch and move sides (#156))
     static var harness: String? { env["PLAYERZ_HARNESS"] }
     /// `PLAYERZ_CLUBS=empty|failed|nomatch|favourites`: the club list in that state,
     /// whatever the server says.
@@ -162,6 +167,10 @@ enum DebugLaunch {
     /// refused, or not there (`PLAYERZ_HARNESS=picture`; `menu` and `remove`
     /// open on the real screen too).
     static var picture: String? { env["PLAYERZ_PICTURE"] }
+    /// `PLAYERZ_SIDES=booker|player|browser|either|ask`: the `sides` harness's
+    /// game with two halves (projectZ#796) as the booker, a player on it,
+    /// somebody browsing, an odd game, or the ask sheet over it.
+    static var sides: String? { env["PLAYERZ_SIDES"] }
     #else
     static let credentials: (email: String, password: String)? = nil
     static let tab: Tab? = nil
@@ -225,6 +234,7 @@ enum DebugLaunch {
     static let clubs: String? = nil
     static let note: String? = nil
     static let picture: String? = nil
+    static let sides: String? = nil
     #endif
 
     /// An id from the environment, or nil for `first` or `last`: that one is

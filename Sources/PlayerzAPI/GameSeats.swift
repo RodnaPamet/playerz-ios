@@ -27,6 +27,10 @@ public struct GameSeats: Equatable, Sendable {
     /// Seats of a large game that are not drawn.
     public let hidden: Int
 
+    /// A game with sides (projectZ#796): `left` is «Отбор А», `right` «Отбор Б»,
+    /// each player on their own half. Nil draws the court as before.
+    public let halves: GameHalves?
+
     public var isEmpty: Bool { left.isEmpty && right.isEmpty }
 
     /// Someone on the court: what a seat draws.
@@ -46,6 +50,10 @@ public struct GameSeats: Equatable, Sendable {
     /// `picture` turns the server's address into one the app can load (a
     /// path is read from the server the app is signed in to).
     public init(game: Components.Schemas.OpenGame, picture: (String?) -> URL?) {
+        if let halves = GameHalves(game: game) {
+            self.init(halves: halves, capacity: game.capacity, picture: picture)
+            return
+        }
         let named = game.players.map { players in
             players.dropFirst().map { p in
                 // The viewer's own seat says «Вие», as before players were named.
@@ -95,5 +103,36 @@ public struct GameSeats: Equatable, Sendable {
         let perSide = (shown.count + 1) / 2
         left = Array(shown.prefix(perSide))
         right = Array(shown.dropFirst(perSide))
+        halves = nil
+    }
+
+    /// A game with sides: each half its players (or, to a viewer the server
+    /// does not name them to, its count), its places wanted, and the court's
+    /// places not offered, shared between the two.
+    public init(halves: GameHalves, capacity: Int, picture: (String?) -> URL? = { _ in nil }) {
+        let courtHalf = (max(capacity, halves.a.limit + halves.b.limit) + 1) / 2
+        func seats(_ half: GameHalves.Half) -> [Seat] {
+            var seats: [Seat] = half.players.map { p in
+                if p.isBooker { return .organiser(isYou: p.isYou) }
+                if p.isYou { return .you }
+                return .player(Person(
+                    name: p.firstName,
+                    picture: picture(p.avatarUrl),
+                    level: p.level.map { LevelFormat.shown($0) }
+                ))
+            }
+            seats += Array(repeating: .taken, count: max(half.taken - seats.count, 0))
+            seats += Array(repeating: .open, count: half.open)
+            seats += Array(repeating: .closed, count: max(courtHalf - seats.count, 0))
+            return seats
+        }
+        let a = seats(halves.a)
+        let b = seats(halves.b)
+        // Each half draws at most half of what fits; the rest are counted.
+        let most = Self.most / 2
+        left = Array(a.prefix(most))
+        right = Array(b.prefix(most))
+        hidden = max(a.count - most, 0) + max(b.count - most, 0)
+        self.halves = halves
     }
 }

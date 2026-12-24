@@ -17,6 +17,7 @@ struct DebugHarness: View {
         case "picture": HarnessPicture()
         case "playerCard": HarnessPlayerCard()
         case "ranking": HarnessRanking()
+        case "sides": HarnessSides()
         default: HarnessIdentity()
         }
     }
@@ -302,6 +303,75 @@ private struct HarnessRanking: View {
             .brandHeader(.title(String(localized: "profile.title")))
             .navigationDestination(isPresented: $listing) {
                 NationalRankingView(model: model, session: session)
+            }
+        }
+    }
+}
+
+/// A padel game for four with two halves (projectZ#796), `PLAYERZ_SIDES`
+/// choosing who looks: `booker` (both halves full, the menu swaps), `player`
+/// (on «Отбор А», with room on «Отбор Б»), `browser` (the counts only),
+/// `either` (a game of five, the last place on either half) or `ask` (the
+/// ask sheet over the card). Nothing is sent.
+private struct HarnessSides: View {
+    @State private var session = SessionModel()
+    @State private var asking = DebugLaunch.sides == "ask"
+
+    private static func person(_ name: String, _ side: String, id: String?, booker: Bool = false, you: Bool = false) -> String {
+        let pid = id.map { "\"\($0)\"" } ?? "null"
+        return #"{"firstName":"\#(name)","avatarUrl":null,"level":4,"isBooker":\#(booker),"isYou":\#(you),"side":"\#(side)","participantId":\#(pid)}"#
+    }
+
+    private static var game: Components.Schemas.OpenGame {
+        let state = DebugLaunch.sides ?? "booker"
+        var players: String
+        var sides: String
+        var viewer: String
+        var counts = (capacity: 4, players: 4, spots: 0)
+        switch state {
+        case "player":
+            players = "[" + [person("Иван", "A", id: nil, booker: true), person("Вие", "A", id: "p1", you: true), person("Петър", "B", id: "p2")].joined(separator: ",") + "]"
+            sides = #"{"A":{"taken":2,"free":0,"open":0},"B":{"taken":1,"free":1,"open":1}}"#
+            viewer = #"{"isBooker":false,"isPlaying":true,"bookingId":"b","request":{"id":"r","status":"ACCEPTED"},"levelFits":null}"#
+            counts = (4, 3, 1)
+        case "browser", "ask":
+            players = "null"
+            sides = #"{"A":{"taken":2,"free":0,"open":0},"B":{"taken":1,"free":1,"open":1}}"#
+            viewer = #"{"isBooker":false,"isPlaying":false,"bookingId":null,"request":null,"levelFits":null}"#
+            counts = (4, 3, 1)
+        case "either":
+            players = "[" + [person("Иван", "A", id: nil, booker: true, you: true), person("Мария", "A", id: "p1"), person("Петър", "B", id: "p2"), person("Елена", "B", id: "p3")].joined(separator: ",") + "]"
+            sides = #"{"A":{"taken":2,"free":1,"open":1},"B":{"taken":2,"free":1,"open":1}}"#
+            viewer = #"{"isBooker":true,"isPlaying":true,"bookingId":"b","request":null,"levelFits":null}"#
+            counts = (6, 4, 1)
+        default:
+            players = "[" + [person("Иван", "A", id: nil, booker: true, you: true), person("Мария", "A", id: "p1"), person("Петър", "B", id: "p2"), person("Елена", "B", id: "p3")].joined(separator: ",") + "]"
+            sides = #"{"A":{"taken":2,"free":0,"open":0},"B":{"taken":2,"free":0,"open":0}}"#
+            viewer = #"{"isBooker":true,"isPlaying":true,"bookingId":"b","request":null,"levelFits":null}"#
+        }
+        let start = Date().addingTimeInterval(2 * 86_400)
+        let iso = { (d: Date) in d.formatted(.iso8601) }
+        let json = #"{"id":"g-harness","sport":"PADEL","resourceType":"COURT","courtName":"Корт 1","isIndoor":true,"venue":{"id":"v","slug":"demo","name":"Демо клуб","city":"Sofia","cityKey":null,"cityNames":{"bg":"София","en":"Sofia"},"logoUrl":null},"courtPrice":{"totalCents":3600,"currency":"EUR"},"players":\#(players),"sides":\#(sides),"startTs":"\#(iso(start))","endTs":"\#(iso(start.addingTimeInterval(5400)))","timezone":"Europe/Sofia","cutoffAt":"\#(iso(start.addingTimeInterval(-86_400)))","capacity":\#(counts.capacity),"playersCount":\#(counts.players),"spotsLeft":\#(counts.spots),"open":\#(counts.spots > 0),"levelMin":null,"levelMax":null,"note":null,"booker":{"firstName":"Иван","avatarUrl":null},"viewer":\#(viewer)}"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        // Made up here, so a failure is this file's mistake.
+        return try! decoder.decode(Components.Schemas.OpenGame.self, from: Data(json.utf8))
+    }
+
+    var body: some View {
+        let game = Self.game
+        NavigationStack {
+            if DebugLaunch.sides == "ask" {
+                ScrollView {
+                    GameCard(game: game, server: session.serverURL, open: {}, join: { asking = true })
+                        .padding(Theme.Spacing.l)
+                }
+                .brandPage()
+                .brandSheet(isPresented: $asking, detents: [.large]) {
+                    GameAskSheet(game: game, session: session) { _ in asking = false }
+                }
+            } else {
+                GameDetailView(game: game, session: session, changed: {})
             }
         }
     }

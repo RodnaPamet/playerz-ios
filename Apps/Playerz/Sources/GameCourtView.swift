@@ -26,6 +26,13 @@ struct GameCourtView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            // A game with sides (projectZ#796): each half's team over it.
+            if let halves = seats.halves {
+                HStack(alignment: .top, spacing: 0) {
+                    halfLabel(.A, halves)
+                    halfLabel(.B, halves)
+                }
+            }
             HStack(spacing: 0) {
                 side(seats.left)
                 side(seats.right)
@@ -34,6 +41,12 @@ struct GameCourtView: View {
             // A singles court is still a court, not a strip.
             .frame(minHeight: seat * 2 + Theme.Spacing.l * 2)
             .background { surface }
+            // An odd game's last place goes to either team (projectZ#796).
+            if let halves = seats.halves, halves.either, halves.spotsLeft > 0 {
+                Text(String(localized: "games.sides.either \(halves.spotsLeft)"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if seats.hidden > 0 {
                 Text(String(localized: "games.court.more \(seats.hidden)"))
                     .font(.caption)
@@ -62,6 +75,22 @@ struct GameCourtView: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// «Отбор А» and, under it, «1 свободно място».
+    private func halfLabel(_ half: Components.Schemas.GameSide, _ halves: GameHalves) -> some View {
+        VStack(spacing: 0) {
+            Text(GameText.sideName(half))
+                .font(.subheadline.weight(.bold))
+            if let free = halves.freeShown(half), free > 0 {
+                Text(String(localized: "games.card.free \(free)"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.Palette.accentText)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Theme.Spacing.xs)
     }
 
     @ViewBuilder private func seatView(_ kind: GameSeats.Seat) -> some View {
@@ -197,6 +226,20 @@ struct GameCourtView: View {
         seats: GameSeats(capacity: 2, players: 1, spotsLeft: 1, viewerIsBooker: true, viewerIsPlaying: false),
         sport: "PADEL", organiserName: "Иван", large: true
     )
+    .padding()
+}
+
+#Preview("Sides") {
+    GameCourtView(
+        seats: GameSeats(
+            halves: GameHalves(
+                sides: .init(A: .init(taken: 2, free: 0, open: 0), B: .init(taken: 1, free: 1, open: 1)),
+                players: nil, spotsLeft: 1, viewerIsBooker: false
+            )!,
+            capacity: 4
+        ),
+        sport: "PADEL", organiserName: "Иван"
+    ) {}
     .padding()
 }
 
