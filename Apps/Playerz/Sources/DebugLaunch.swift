@@ -149,7 +149,8 @@ enum DebugLaunch {
     /// times and a venue's «Работно време» and «Удобства», projectZ#667),
     /// `picture` (the identity card's picture as a button, with `PLAYERZ_PICTURE`),
     /// `playerCard` (a player's card with a picture; `PLAYERZ_OPEN=report`
-    /// opens its report sheet).
+    /// opens its report sheet), `ranking` (the national place in each state,
+    /// #155; `PLAYERZ_OPEN=list` opens the ranking).
     static var harness: String? { env["PLAYERZ_HARNESS"] }
     /// `PLAYERZ_CLUBS=empty|failed|nomatch|favourites`: the club list in that state,
     /// whatever the server says.

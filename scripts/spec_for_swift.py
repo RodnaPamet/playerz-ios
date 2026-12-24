@@ -75,15 +75,18 @@ OPEN_ENUMS = {"VenueAmenity"}
 
 # Required keys the client reads as optional, by the schema's JSON pointer:
 # new on the server, and not sent by every server in use yet (projectZ#667,
-# server #777; projectZ#708, server #797). Without this a build that ships
-# before the server is deployed fails every venue list, the venue page and the
-# club page, or every /config answer. A schema or key that is not in the spec
+# server #777; projectZ#708, server #797; projectZ#795, server #799). Without
+# this a build that ships before the server is deployed fails every venue
+# list, the venue page and the club page, every /config answer, or «Профил»'s
+# whole `GET /me/stats`. A schema or key that is not in the spec
 # is a warning: the server has not got it yet, or no longer requires it.
 ABSENT_TOLERATED = {
     "/components/schemas/VenueSummary": {"timezone", "amenities", "hours"},
     "/components/schemas/VenueDetail": {"amenities", "hours"},
     "/components/schemas/ClubPublic/properties/venues/items": {"amenities", "hours"},
     "/components/schemas/AppConfig": {"assistant"},
+    # The national place on «Профил» (projectZ#795, server #799).
+    "/components/schemas/MyStats": {"national"},
 }
 
 
