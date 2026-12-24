@@ -56,27 +56,32 @@ final class NationalRankingModel {
         }
     }
 
-    /// The page after the last row, once at a time.
+    /// The page after the last row, once at a time. A reply to a cursor that
+    /// a pull has since replaced is dropped, and the page after the reloaded
+    /// rows is asked for instead: appended, it would leave a gap.
     func loadMore(_ session: SessionModel) async {
-        guard let cursor = nextCursor, !loadingMore else { return }
+        guard nextCursor != nil, !loadingMore else { return }
         loadingMore = true
-        moreFailed = false
         defer { loadingMore = false }
-        guard let client = await session.client(),
-              let page = try? await client
+        while let cursor = nextCursor {
+            moreFailed = false
+            let page = try? await session.client()?
                 .listNationalRanking(path: .init(sport: sport), query: .init(cursor: cursor))
                 .ok.body.json.data
-        else {
-            moreFailed = true
+            guard nextCursor == cursor else { continue }
+            guard let page else {
+                moreFailed = true
+                return
+            }
+            rows += Self.after(rows.last?.position ?? 0, page.items)
+            total = page.total
+            nextCursor = page.nextCursor
             return
         }
-        rows += Self.after(rows.last?.position ?? 0, page.items)
-        total = page.total
-        nextCursor = page.nextCursor
     }
 
-    /// The rows of a page that come after `place`: a pull that reloaded page
-    /// one while the next was on its way must not list anyone twice.
+    /// The rows of a page that come after `place`: a second guard, so a page
+    /// never lists anyone twice.
     nonisolated static func after(_ place: Int, _ rows: [Row]) -> [Row] {
         rows.filter { $0.position > place }
     }

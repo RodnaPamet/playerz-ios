@@ -18,6 +18,8 @@ struct MyRatingsSection: View {
     /// The switch, as the server last said; a change is written back.
     @State private var visible = true
     @State private var saveFailed = false
+    /// A `PATCH /me` is out: a flip meanwhile is written when it is back.
+    @State private var saving = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -51,9 +53,12 @@ struct MyRatingsSection: View {
                     .foregroundStyle(Theme.Palette.danger)
             }
         }
-        // Only a change from what the server said is written.
+        // Only a change from what the server said is written, one at a time.
         .onChange(of: visible) { _, on in
-            if let ratings, ratings._public != on { Task { await setVisible(on) } }
+            if !saving, let ratings, ratings._public != on {
+                saving = true
+                Task { await save() }
+            }
         }
     }
 
@@ -122,14 +127,22 @@ struct MyRatingsSection: View {
         visible = fresh._public
     }
 
-    private func setVisible(_ on: Bool) async {
-        saveFailed = false
-        guard let client = await session.client(),
-              (try? await client.updateMe(body: .json(.init(ratingPublic: on))).ok) != nil
-        else {
-            saveFailed = true
-            if let ratings { visible = ratings._public }
-            return
+    /// Writes the switch until the server has what it shows: it may be
+    /// flipped again while a save is out. `ratings._public` follows each save
+    /// at once, so a reload that fails does not leave it behind.
+    private func save() async {
+        defer { saving = false }
+        while let saved = ratings?._public, visible != saved {
+            let on = visible
+            saveFailed = false
+            guard let client = await session.client(),
+                  (try? await client.updateMe(body: .json(.init(ratingPublic: on))).ok) != nil
+            else {
+                saveFailed = true
+                visible = saved
+                return
+            }
+            ratings?._public = on
         }
         // The levels' footer follows the switch.
         await load()

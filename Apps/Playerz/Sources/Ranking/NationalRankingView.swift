@@ -39,7 +39,7 @@ struct NationalRankingView: View {
                 BrandEmptyState(
                     systemImage: "chart.bar",
                     title: String(localized: "rankings.empty"),
-                    message: String(localized: "rankings.subtitle \(NationalPlaceText.minResults)")
+                    message: String(localized: "rankings.emptyHint \(NationalPlaceText.minResults)")
                 )
             case .loaded:
                 list

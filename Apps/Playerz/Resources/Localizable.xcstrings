@@ -25654,18 +25654,18 @@
         }
       }
     },
-    "rankings.subtitle %lld": {
+    "rankings.emptyHint %lld": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тук са играчите с видимо ниво и поне %lld резултата."
+            "value": "В класирането влизат играчите с видимо ниво и поне %lld резултата."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Players with a visible level and at least %lld results."
+            "value": "The ranking lists players with a visible level and at least %lld results."
           }
         }
       }
