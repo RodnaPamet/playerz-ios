@@ -45,7 +45,7 @@ way.
 
 Keys the server has just made required but prod does not send yet are listed
 in `ABSENT_TOLERATED` (projectZ#667: a venue's `hours`, `amenities` and a
-card's `timezone`). The rewrite drops them from `required`, so a build that
+card's `timezone`; projectZ#795: `GET /me/stats`'s `national`). The rewrite drops them from `required`, so a build that
 ships before the server is deployed still reads every venue, and the app
 treats an absent key as empty. Take an entry out once prod sends the key.
 
@@ -115,6 +115,9 @@ out, with `PLAYERZ_CLUBS=empty|failed|nomatch|favourites` setting the club list;
 limit); `identity` is the card at the top of «Настройки» with every sport rated;
 `venueinfo` is a club card with its free times over a venue's «Работно време»
 and «Удобства».
+`ranking` is «Прогрес»'s place in the national ranking in each state (ranked,
+too few results, a hidden level; playerz-ios#155), and `PLAYERZ_OPEN=list`
+opens the ranking with a place skipped for a block and the caller's row marked.
 `picture` is the `identity` card with its picture as the button that changes it
 (projectZ#668), `PLAYERZ_PICTURE=none|set|uploading|refused|menu|remove`
 setting its state; `playerCard` is a player's card with a picture, and

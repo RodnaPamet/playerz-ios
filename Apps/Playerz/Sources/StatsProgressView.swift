@@ -1,13 +1,18 @@
 import PlayerzAPI
 import SwiftUI
 
-/// «Профил» → «Прогрес» (playerz-ios#95): the questionnaire while there is no
-/// counted match, the level and its line, form, performance, sets and
-/// games, the club standing, partners and rivals, activity, milestones.
+/// «Профил» → «Прогрес» (playerz-ios#95): the place in the national ranking
+/// (#155), the questionnaire while there is no counted match, the level and
+/// its line, form, performance, sets and games, the club standing, partners
+/// and rivals, activity, milestones.
 struct StatsProgressView: View {
     let model: StatsModel
     let session: SessionModel
     let openSurvey: (Components.Schemas.SkillSurvey) -> Void
+    /// The national ranking of a sport (#155).
+    let openRanking: (String) -> Void
+    /// «Класиране» in «Настройки», where the level is shown or hidden.
+    let openRatingSetting: () -> Void
 
     var body: some View {
         switch model.phase {
@@ -46,6 +51,20 @@ struct StatsProgressView: View {
                             .accessibilityValue(StatsText.level(rating.level))
                     }
                 }
+            }
+            // Under the banner, as on the web (#155): the place in the
+            // country, or why there is none. Only while the ranking module is
+            // on, and only for the sport on show (not the one before a pick).
+            if session.modules.ranking, let national = stats?.national,
+               national.sport == model.shownSport, NationalPlaceText.isShown(national) {
+                StatsSection(String(localized: "stats.national.title"), systemImage: "flag.fill") {
+                    NationalPlaceCard(
+                        national: national,
+                        openRanking: { openRanking(national.sport) },
+                        openSetting: openRatingSetting
+                    )
+                }
+                .id("national")
             }
             if let sport = model.shownSport {
                 SportStoryCard(sport: sport, session: session)

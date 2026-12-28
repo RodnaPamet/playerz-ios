@@ -35,6 +35,10 @@ struct ProfileView: View {
         case player(String)
         /// A saved team, from «Отбори», by its id.
         case team(String)
+        /// A sport's national ranking, from «Прогрес» (#155).
+        case ranking(String)
+        /// «Класиране» in «Настройки», where the level is shown or hidden.
+        case ratings
     }
 
     private static func debugPath() -> [Route] {
@@ -54,7 +58,13 @@ struct ProfileView: View {
             Group {
                 switch showing {
                 case .progress:
-                    StatsProgressView(model: model, session: session) { open($0) }
+                    StatsProgressView(
+                        model: model,
+                        session: session,
+                        openSurvey: { open($0) },
+                        openRanking: { path.append(.ranking($0)) },
+                        openRatingSetting: { path.append(.ratings) }
+                    )
                 case .matches:
                     StatsMatchesView(model: model, session: session)
                 case .training:
@@ -142,6 +152,10 @@ struct ProfileView: View {
                         path.removeLast()
                         Task { await teams.load(session) }
                     }
+                case let .ranking(sport):
+                    NationalRankingView(sport: sport, session: session)
+                case .ratings:
+                    MyRatingsView(session: session)
                 }
             }
             .brandSheet(isPresented: $pickingSport) {
@@ -170,6 +184,14 @@ struct ProfileView: View {
             if now == .matches { Task { await model.loadMatches(session) } }
         }
         .onChange(of: model.sport) { Task { await reload() } }
+        // Back from «Класиране» or «Настройки»: a level shown or hidden
+        // there moves the national place (#155).
+        .onChange(of: path) { before, now in
+            let settings: Set<Route> = [.ratings, .settings]
+            if !Set(before).isDisjoint(with: settings), Set(now).isDisjoint(with: settings) {
+                Task { await model.load(session) }
+            }
+        }
         .onChange(of: training.phase) { _, phase in
             if phase == .loaded { openDebugDrill() }
         }

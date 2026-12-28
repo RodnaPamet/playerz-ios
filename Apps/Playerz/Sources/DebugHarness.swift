@@ -16,6 +16,7 @@ struct DebugHarness: View {
         case "venueinfo": HarnessVenueInfo()
         case "picture": HarnessPicture()
         case "playerCard": HarnessPlayerCard()
+        case "ranking": HarnessRanking()
         default: HarnessIdentity()
         }
     }
@@ -243,6 +244,65 @@ private struct HarnessPlayerCard: View {
                 ),
                 session: session
             )
+        }
+    }
+}
+
+/// «Прогрес»'s national place in each state (playerz-ios#155): ranked, too
+/// few results, a hidden level. `PLAYERZ_OPEN=list` opens the ranking, with
+/// a place skipped for a block and the caller's row marked.
+private struct HarnessRanking: View {
+    @State private var session = SessionModel()
+    @State private var listing = DebugLaunch.open == "list"
+
+    private typealias Standing = Components.Schemas.NationalStanding
+    private static let states: [Standing] = [
+        .init(sport: "TENNIS", position: 12, total: 120, level: 4.3, matchesPlayed: 14, absent: nil),
+        .init(sport: "PADEL", position: nil, total: 48, level: 3.9, matchesPlayed: 3, absent: "FEW_RESULTS"),
+        .init(sport: "TENNIS", position: nil, total: 120, level: 4.3, matchesPlayed: 9, absent: "HIDDEN"),
+    ]
+
+    private static let names: [String] = ["Ана", "Борис", "Цвета", "Димитър", "Елена", "Филип", "Георги", "Мария", "Иван", "Йоана"]
+
+    private var model: NationalRankingModel {
+        // The fourth is in a block with the caller: 1, 2, 3, 5…
+        let places: [Int] = (1...11).filter { $0 != 4 }
+        let rows: [NationalRankingModel.Row] = places.map(Self.row)
+        return NationalRankingModel(sport: "TENNIS", rows: rows, total: 120, nextCursor: nil)
+    }
+
+    private static func row(_ place: Int) -> NationalRankingModel.Row {
+        let name: String? = place == 7 ? nil : names[(place - 1) % names.count]
+        let level: Double = 6.4 - Double(place) * 0.2
+        return NationalRankingModel.Row(
+            position: place,
+            userId: "u-\(place)",
+            firstName: name,
+            avatarUrl: nil,
+            level: level,
+            matchesPlayed: 30 - place,
+            isYou: place == 7
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+                    ForEach(Array(Self.states.enumerated()), id: \.offset) { _, national in
+                        StatsSection(String(localized: "stats.national.title"), systemImage: "flag.fill") {
+                            NationalPlaceCard(national: national, openRanking: { listing = true }, openSetting: {})
+                        }
+                    }
+                }
+                .padding(.horizontal, Theme.Spacing.l)
+            }
+            .brandPage()
+            .navigationTitle(String(localized: "profile.title"))
+            .brandHeader(.title(String(localized: "profile.title")))
+            .navigationDestination(isPresented: $listing) {
+                NationalRankingView(model: model, session: session)
+            }
         }
     }
 }
