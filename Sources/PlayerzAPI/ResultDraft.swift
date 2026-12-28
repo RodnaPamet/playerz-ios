@@ -6,7 +6,9 @@
 ///
 /// Every player starts on a side, the first half on side 1, so a singles or a
 /// doubles booking needs no change when it was booked in the order it was
-/// played; «Не игра» leaves someone out. The server checks the rest (a set
+/// played; «Не игра» leaves someone out. After an open game with sides
+/// (playerz-ios#157, projectZ#796) the teams start from its halves instead,
+/// and the reporter can still change them. The server checks the rest (a set
 /// with a winner, side sizes): this only stops what is plainly not a result.
 public struct ResultDraft: Equatable, Sendable {
     public enum Seat: Hashable, Sendable {
@@ -37,13 +39,16 @@ public struct ResultDraft: Equatable, Sendable {
     /// What was typed, side 1 first in each row.
     public var rows: [[String]]
 
-    public init(players: [String], format: Format, fixedSides: [[String]]? = nil) {
+    /// `fixedSides` (a draw's) win over `startSides` (an open game's halves):
+    /// both seat a player by the side that holds them, anyone in neither is
+    /// out, as the web's `firstSeats`. Only the first are locked.
+    public init(players: [String], format: Format, fixedSides: [[String]]? = nil, startSides: [[String]]? = nil) {
         self.players = players
         self.format = format
         self.fixedSides = fixedSides != nil
-        if let fixedSides {
+        if let sides = fixedSides ?? startSides {
             seats = Dictionary(uniqueKeysWithValues: players.map { id in
-                let side = fixedSides.firstIndex { $0.contains(id) }
+                let side = sides.prefix(2).firstIndex { $0.contains(id) }
                 return (id, side.map(Seat.side) ?? .out)
             })
         } else {

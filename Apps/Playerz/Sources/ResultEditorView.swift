@@ -29,7 +29,9 @@ struct ResultEditorView: View {
         _draft = State(initialValue: ResultDraft(
             players: standing.players.map(\.userId),
             format: standing.format == .PERIODS ? .periods : .total,
-            fixedSides: standing.fixedSides?.map { $0.map(\.userId) }
+            fixedSides: standing.fixedSides?.map { $0.map(\.userId) },
+            // The open game's halves (#157): where the teams start, still changeable.
+            startSides: standing.startSides?.map { $0.map(\.userId) }
         ))
     }
 

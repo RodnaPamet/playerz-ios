@@ -36,6 +36,35 @@ struct ResultsDecodingTests {
         #expect(draft.seats.values.filter { $0 == .side(0) }.count == 2)
     }
 
+    @Test func anOlderServerSendsNoHalves() async throws {
+        let state = try await client(["getBookingResult": (200, CAN_REPORT)])
+            .getBookingResult(path: .init(id: "b")).ok.body.json.data
+        #expect(state.startSides == nil)
+    }
+
+    @Test func aGameWithoutSidesSendsNullHalves() async throws {
+        let state = try await client(["getBookingResult": (200, CAN_REPORT_NO_SIDES)])
+            .getBookingResult(path: .init(id: "b")).ok.body.json.data
+        #expect(state.canReport)
+        #expect(state.startSides == nil)
+    }
+
+    @Test func anOpenGameWithSidesSendsItsHalves() async throws {
+        let state = try await client(["getBookingResult": (200, CAN_REPORT_WITH_SIDES)])
+            .getBookingResult(path: .init(id: "b")).ok.body.json.data
+        let halves = try #require(state.startSides).map { $0.map(\.userId) }
+        #expect(halves == [["u1", "u4"], ["u2", "u3"]])
+        // The editor starts its teams from them, not from the booking's order.
+        let draft = ResultDraft(
+            players: state.players.map(\.userId),
+            format: .periods,
+            fixedSides: state.fixedSides?.map { $0.map(\.userId) },
+            startSides: halves
+        )
+        #expect(!draft.fixedSides)
+        #expect(draft.seats == ["u1": .side(0), "u2": .side(1), "u3": .side(1), "u4": .side(0)])
+    }
+
     @Test func reportingAnswersTheResultWaiting() async throws {
         let state = try await client(["reportBookingResult": (201, REPORTED)])
             .reportBookingResult(path: .init(id: "b"), body: .json(.init(sides: [["a"], ["b"]], score: [[6, 4]])))
@@ -100,6 +129,10 @@ struct ResultsDecodingTests {
 }
 
 private let CAN_REPORT = #"{"data":{"result":null,"canReport":true,"reportableUntil":"2026-10-22T17:30:00.000Z","format":"PERIODS","players":[{"userId":"cmvgybdws003ihwiz4cuvzdwq","name":"Георги Петров","deleted":false},{"userId":"cmvgybdx4003khwizf8304u17","name":"Елена Иванова","deleted":false},{"userId":"cmvgybdx8003lhwizqq08vt69","name":"Димитър Петров","deleted":false},{"userId":"cmvgybdxb003mhwizoabo6b8z","name":"Десислава Петрова","deleted":false}],"fixedSides":null,"pointsTotal":null}}"#
+// The same booking from a server with projectZ#800: an open game with sides
+// (its halves, side A first), and one without (null).
+private let CAN_REPORT_WITH_SIDES = #"{"data":{"result":null,"canReport":true,"reportableUntil":"2026-10-22T17:30:00.000Z","format":"PERIODS","players":[{"userId":"u1","name":"Георги Петров","deleted":false},{"userId":"u2","name":"Елена Иванова","deleted":false},{"userId":"u3","name":"Димитър Петров","deleted":false},{"userId":"u4","name":"Десислава Петрова","deleted":false}],"fixedSides":null,"startSides":[[{"userId":"u1","name":"Георги Петров","deleted":false},{"userId":"u4","name":"Десислава Петрова","deleted":false}],[{"userId":"u2","name":"Елена Иванова","deleted":false},{"userId":"u3","name":"Димитър Петров","deleted":false}]],"pointsTotal":null}}"#
+private let CAN_REPORT_NO_SIDES = #"{"data":{"result":null,"canReport":true,"reportableUntil":"2026-10-22T17:30:00.000Z","format":"PERIODS","players":[{"userId":"u1","name":"Георги Петров","deleted":false},{"userId":"u2","name":"Елена Иванова","deleted":false},{"userId":"u3","name":"Димитър Петров","deleted":false},{"userId":"u4","name":"Десислава Петрова","deleted":false}],"fixedSides":null,"startSides":null,"pointsTotal":null}}"#
 private let REPORTED = #"{"data":{"result":{"id":"cmvgyfpa70009kbizbq22t22q","status":"REPORTED","sides":[[{"userId":"cmvgybdws003ihwiz4cuvzdwq","name":"Георги Петров","deleted":false},{"userId":"cmvgybdx4003khwizf8304u17","name":"Елена Иванова","deleted":false}],[{"userId":"cmvgybdx8003lhwizqq08vt69","name":"Димитър Петров","deleted":false},{"userId":"cmvgybdxb003mhwizoabo6b8z","name":"Десислава Петрова","deleted":false}]],"score":[[6,4],[3,6],[7,5]],"winnerSide":0,"reportedByMe":true,"reportedAt":"2026-10-20T17:26:00.872Z","autoConfirmAt":"2026-10-22T17:26:00.872Z","canAnswer":false},"canReport":false,"reportableUntil":null,"format":"PERIODS","players":[{"userId":"cmvgybdws003ihwiz4cuvzdwq","name":"Георги Петров","deleted":false},{"userId":"cmvgybdx4003khwizf8304u17","name":"Елена Иванова","deleted":false},{"userId":"cmvgybdx8003lhwizqq08vt69","name":"Димитър Петров","deleted":false},{"userId":"cmvgybdxb003mhwizoabo6b8z","name":"Десислава Петрова","deleted":false}],"fixedSides":null,"pointsTotal":null}}"#
 private let CONFIRMED_STATE = #"{"data":{"result":{"id":"cmvgyfpa70009kbizbq22t22q","status":"CONFIRMED","sides":[[{"userId":"cmvgybdws003ihwiz4cuvzdwq","name":"Георги Петров","deleted":false},{"userId":"cmvgybdx4003khwizf8304u17","name":"Елена Иванова","deleted":false}],[{"userId":"cmvgybdx8003lhwizqq08vt69","name":"Димитър Петров","deleted":false},{"userId":"cmvgybdxb003mhwizoabo6b8z","name":"Десислава Петрова","deleted":false}]],"score":[[6,4],[3,6],[7,5]],"winnerSide":0,"reportedByMe":true,"reportedAt":"2026-10-20T17:26:00.872Z","autoConfirmAt":"2026-10-22T17:26:00.872Z","canAnswer":false},"canReport":false,"reportableUntil":null,"format":"PERIODS","players":[{"userId":"cmvgybdws003ihwiz4cuvzdwq","name":"Георги Петров","deleted":false},{"userId":"cmvgybdx4003khwizf8304u17","name":"Елена Иванова","deleted":false},{"userId":"cmvgybdx8003lhwizqq08vt69","name":"Димитър Петров","deleted":false},{"userId":"cmvgybdxb003mhwizoabo6b8z","name":"Десислава Петрова","deleted":false}],"fixedSides":null,"pointsTotal":null}}"#
 private let CONFIRMED = #"{"data":{"status":"CONFIRMED"}}"#
