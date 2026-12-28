@@ -19,6 +19,38 @@ struct ResultDraftTests {
         #expect(draft.seats == ["a": .side(1), "b": .out, "c": .side(0)])
     }
 
+    @Test("an open game's halves seat the teams, and anyone in neither is out")
+    func startSides() {
+        let draft = ResultDraft(players: ["a", "b", "c", "d", "e"], format: .periods, startSides: [["c", "a"], ["b", "d"]])
+        #expect(!draft.fixedSides)
+        #expect(draft.seats == ["a": .side(0), "b": .side(1), "c": .side(0), "d": .side(1), "e": .out])
+    }
+
+    @Test("without the halves the teams start as before")
+    func noStartSides() {
+        let draft = ResultDraft(players: ["a", "b", "c", "d"], format: .total, startSides: nil)
+        #expect(draft.seats == ["a": .side(0), "b": .side(0), "c": .side(1), "d": .side(1)])
+    }
+
+    @Test("a draw's sides win over the open game's halves")
+    func fixedOverStart() {
+        let draft = ResultDraft(players: ["a", "b"], format: .periods, fixedSides: [["b"], ["a"]], startSides: [["a"], ["b"]])
+        #expect(draft.fixedSides)
+        #expect(draft.seats == ["a": .side(1), "b": .side(0)])
+    }
+
+    @Test("the reporter can still move a player the halves seated")
+    func startSidesStillChange() throws {
+        var draft = ResultDraft(players: ["a", "b", "c", "d"], format: .total, startSides: [["a", "d"], ["b", "c"]])
+        #expect(draft[seat: "d"] == .side(0))
+        draft[seat: "d"] = .side(1)
+        draft[seat: "c"] = .side(0)
+        draft.rows = [["3", "2"]]
+        let sent = try draft.request()
+        #expect(sent.sides == [["a", "c"], ["b", "d"]])
+        #expect(sent.score == [[3, 2]])
+    }
+
     @Test("a singles result in two sets")
     func singles() throws {
         var draft = ResultDraft(players: ["a", "b"], format: .periods)
