@@ -118,6 +118,10 @@ and «Удобства».
 `ranking` is «Прогрес»'s place in the national ranking in each state (ranked,
 too few results, a hidden level; playerz-ios#155), and `PLAYERZ_OPEN=list`
 opens the ranking with a place skipped for a block and the caller's row marked.
+`sides` is a padel game with two halves (projectZ#796), `PLAYERZ_SIDES=booker|player|browser|either|ask`
+choosing who looks: the booker with both halves full (the menu swaps), a player
+with room on the other half («Смени страната»), somebody browsing (counts only),
+a game of five (the last place on either half), or the ask sheet over its card.
 `picture` is the `identity` card with its picture as the button that changes it
 (projectZ#668), `PLAYERZ_PICTURE=none|set|uploading|refused|menu|remove`
 setting its state; `playerCard` is a player's card with a picture, and

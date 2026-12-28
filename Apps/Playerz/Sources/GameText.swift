@@ -107,6 +107,13 @@ enum GameText {
         }
         parts.append(String(localized: "games.card.playersSpoken \(game.playersCount) \(game.capacity)"))
         if game.spotsLeft > 0 { parts.append(String(localized: "games.card.free \(game.spotsLeft)")) }
+        // A game with sides (projectZ#796): each half's count, and the viewer's own.
+        if let halves = GameHalves(game: game) {
+            for half in [halves.a, halves.b] {
+                parts.append(String(localized: "games.sides.spoken \(sideName(half.side)) \(half.taken) \(half.limit)"))
+            }
+            if let mine = halves.mySide { parts.append(youOn(mine)) }
+        }
         parts.append(level(min: game.levelMin, max: game.levelMax))
         if game.viewer?.levelFits == true { parts.append(String(localized: "games.levelFits")) }
         if game.viewer?.isBooker == true { parts.append(String(localized: "games.yours")) }
@@ -139,8 +146,67 @@ enum GameText {
             "ASK_DECLINED", "ALREADY_PLAYING", "PLAYER_ACCOUNT_REQUIRED", "NO_SHOW_BLOCKED",
             "PHONE_REQUIRED", "RATE_LIMITED", "REQUEST_NOT_PENDING", "SPOTS_UNAVAILABLE",
             "NOTE_TOO_LONG",
+            // Asking for a half (projectZ#796).
+            "SIDE_FULL", "NO_SIDES", "SLOT_OTHER_SIDE",
         ]
         guard let code, known.contains(code) else { return String(localized: "games.error.generic") }
         return localized(key: "games.error.\(code)")
+    }
+
+    // ─── The two halves (projectZ#796) ───────────────────────────────
+
+    /// «Отбор А», «Отбор Б».
+    static func sideName(_ side: Components.Schemas.GameSide) -> String {
+        switch side {
+        case .A: String(localized: "games.sides.A")
+        case .B: String(localized: "games.sides.B")
+        }
+    }
+
+    /// «Вие сте в отбор А».
+    static func youOn(_ side: Components.Schemas.GameSide) -> String {
+        switch side {
+        case .A: String(localized: "games.sides.youOnA")
+        case .B: String(localized: "games.sides.youOnB")
+        }
+    }
+
+    /// A half's heading as VoiceOver reads it: its name, its count and its
+    /// free places, «Отбор А, 1 от 2, 1 свободно място».
+    static func halfSpoken(_ halves: GameHalves, _ side: Components.Schemas.GameSide) -> String {
+        let half = halves.half(side)
+        let counted = "\(sideName(side)), \(String(localized: "games.players \(half.taken) \(half.limit)"))"
+        guard let free = halves.freeShown(side), free > 0 else { return counted }
+        return "\(counted), \(String(localized: "games.card.free \(free)"))"
+    }
+
+    /// «Премести в отбор Б»: the booker's menu line, and what «Смени
+    /// страната» does.
+    static func moveTo(_ side: Components.Schemas.GameSide) -> String {
+        switch side {
+        case .A: String(localized: "games.sides.moveToA")
+        case .B: String(localized: "games.sides.moveToB")
+        }
+    }
+
+    /// The booker's menu line for `action`.
+    static func sideAction(_ action: GameHalves.Action) -> String {
+        switch action.kind {
+        case .move(to: let side): moveTo(side)
+        case .full(.A): String(localized: "games.sides.fullA")
+        case .full(.B): String(localized: "games.sides.fullB")
+        case .swap(let other) where other.isYou: String(localized: "games.sides.swapWithMe")
+        case .swap(let other):
+            String(localized: "games.sides.swapWith \(other.firstName ?? String(localized: "games.organiserUnknown"))")
+        }
+    }
+
+    /// A refused move between the halves; what the ask shares comes from `error`.
+    static func sideError(_ code: String?) -> String {
+        let own: Set<String> = ["NOT_ON_SIDE", "NOT_BOOKER", "PLAYER_NOT_FOUND", "BOOKING_PLAYERS_CLOSED"]
+        if let code, own.contains(code) { return localized(key: "games.sides.error.\(code)") }
+        // Moves have their own limit, 30 in 10 minutes: not the asks' daily one.
+        if code == "RATE_LIMITED" { return String(localized: "games.sides.error.RATE_LIMITED") }
+        return error(code)
     }
 }

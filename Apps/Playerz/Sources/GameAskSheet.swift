@@ -2,7 +2,8 @@ import PlayerzAPI
 import SwiftUI
 
 /// «Да поискаме ли място?»: a note for the organiser, and the request itself.
-/// The same sheet from a card's «+» and from the game's screen.
+/// The same sheet from a card's «+» and from the game's screen. On a game
+/// with sides (projectZ#796) the player picks a half first.
 struct GameAskSheet: View {
     enum Outcome {
         /// The game as the server answered it, the caller's request in it.
@@ -20,6 +21,14 @@ struct GameAskSheet: View {
 
     @State private var note = ""
     @State private var busy = false
+    /// The half tapped; until then the one with more room (projectZ#796).
+    @State private var picked: Components.Schemas.GameSide?
+
+    /// A game with sides offers its halves; a lineup position decides the
+    /// half itself, so asking for one offers nothing more.
+    private var halves: GameHalves? { slot == nil ? GameHalves(game: game) : nil }
+
+    private var side: Components.Schemas.GameSide? { picked ?? halves?.suggested }
 
     /// The server's limit, after it sanitises the note (#376).
     private let noteMax = 280
@@ -30,6 +39,7 @@ struct GameAskSheet: View {
             subtitle: slot.map { String(localized: "lineup.askFor \(PositionText.long($0.code))") }
                 ?? String(localized: "games.askWhere \(game.venue.name) \(GameText.when(game.startTs, timezone: game.timezone))")
         ) {
+            if let halves { sidePicker(halves) }
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Text(String(localized: "games.noteLabel"))
                     .font(.subheadline.weight(.semibold))
@@ -66,6 +76,33 @@ struct GameAskSheet: View {
         }
     }
 
+    /// «В кой отбор искате да играете?»: both halves, a full one not offered.
+    private func sidePicker(_ halves: GameHalves) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text(String(localized: "games.sides.pick"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.Palette.onHeader)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(halves.choices, id: \.side) { choice in
+                BrandSheetRow(
+                    title: GameText.sideName(choice.side),
+                    subtitle: choice.offered
+                        ? String(localized: "games.sides.places \(choice.open)")
+                        : String(localized: "games.sides.full"),
+                    systemImage: "person.2.fill",
+                    isSelected: side == choice.side
+                ) {
+                    picked = choice.side
+                }
+                .disabled(!choice.offered || busy)
+                .opacity(choice.offered ? 1 : 0.6)
+            }
+            Text(String(localized: "games.sides.pickHint"))
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.72))
+        }
+    }
+
     private func ask() async {
         guard let client = await session.client() else { return }
         busy = true
@@ -74,7 +111,11 @@ struct GameAskSheet: View {
         do {
             let response = try await client.askToJoinGame(
                 path: .init(id: game.id),
-                body: .json(.init(note: trimmed.isEmpty ? nil : trimmed, slotId: slot?.slotId))
+                body: .json(GameHalves.askBody(
+                    note: trimmed.isEmpty ? nil : trimmed,
+                    slotId: slot?.slotId,
+                    side: halves == nil ? nil : side
+                ))
             )
             switch response {
             case .ok(let ok):

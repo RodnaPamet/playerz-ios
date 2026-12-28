@@ -3,7 +3,8 @@ import SwiftUI
 
 /// One game (#510): its court and players, its facts, and what the caller can
 /// do about it: ask for a place, take the request back, or leave before the
-/// club's cutoff.
+/// club's cutoff. A game with sides (projectZ#796) lists its two halves, with
+/// «Смени страната» and the booker's moves.
 struct GameDetailView: View {
     @State private var game: Components.Schemas.OpenGame
     @Bindable var session: SessionModel
@@ -27,6 +28,8 @@ struct GameDetailView: View {
     @State private var askingFor: Components.Schemas.LineupMarker?
     @State private var busy = false
     @State private var problem: String?
+    /// A move between the halves the server refused (projectZ#796).
+    @State private var sidesProblem: String?
 
     @ScaledMetric(relativeTo: .body) private var faceSide: CGFloat = 44
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -75,6 +78,9 @@ struct GameDetailView: View {
         // The bottom of this screen is its own button.
         .floatingTabBarHidden()
         .onChange(of: problem) { _, text in
+            if let text { AccessibilityNotification.Announcement(text).post() }
+        }
+        .onChange(of: sidesProblem) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }
         .task(id: game.viewer?.request?.status) { await loadLineup() }
@@ -169,51 +175,207 @@ struct GameDetailView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
-            BrandContentCard {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            if let halves = GameHalves(game: game) {
+                sides(halves)
+            } else {
+                plainPlayers
+            }
+        }
+    }
+
+    /// The organiser's row, as every list of players starts.
+    private var organiserRow: some View {
+        playerRow(
+            initial: game.booker.firstName?.first,
+            symbol: "person.fill",
+            title: game.booker.firstName ?? String(localized: "games.organiserUnknown"),
+            subtitle: organiserLine
+        )
+    }
+
+    private var organiserLine: String {
+        game.viewer?.isBooker == true
+            ? String(localized: "games.yours")
+            : String(localized: "games.detail.organiser")
+    }
+
+    /// A game without sides: as it has always been.
+    private var plainPlayers: some View {
+        BrandContentCard {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                organiserRow
+                let others = max(game.playersCount - 1, 0)
+                let named = Array((game.players ?? []).dropFirst())
+                let callerPlays = named.isEmpty && game.viewer?.isPlaying == true && game.viewer?.isBooker != true && others > 0
+                // Named to the booker, the players and whoever asked (projectZ#676).
+                ForEach(named.indices, id: \.self) { i in
+                    divider
                     playerRow(
-                        initial: game.booker.firstName?.first,
-                        symbol: "person.fill",
-                        title: game.booker.firstName ?? String(localized: "games.organiserUnknown"),
-                        subtitle: game.viewer?.isBooker == true
-                            ? String(localized: "games.yours")
-                            : String(localized: "games.detail.organiser")
+                        initial: named[i].isYou ? nil : named[i].firstName?.first,
+                        symbol: named[i].isYou ? "checkmark" : "person.fill",
+                        title: named[i].isYou
+                            ? String(localized: "games.seat.you")
+                            : named[i].firstName ?? String(localized: "games.organiserUnknown"),
+                        subtitle: named[i].level.map {
+                            String(localized: "games.detail.level \(StatsText.level($0))")
+                        }
                     )
-                    let others = max(game.playersCount - 1, 0)
-                    let named = Array((game.players ?? []).dropFirst())
-                    let callerPlays = named.isEmpty && game.viewer?.isPlaying == true && game.viewer?.isBooker != true && others > 0
-                    // Named to the booker, the players and whoever asked (projectZ#676).
-                    ForEach(named.indices, id: \.self) { i in
-                        divider
-                        playerRow(
-                            initial: named[i].isYou ? nil : named[i].firstName?.first,
-                            symbol: named[i].isYou ? "checkmark" : "person.fill",
-                            title: named[i].isYou
-                                ? String(localized: "games.seat.you")
-                                : named[i].firstName ?? String(localized: "games.organiserUnknown"),
-                            subtitle: named[i].level.map {
-                                String(localized: "games.detail.level \(StatsText.level($0))")
-                            }
-                        )
-                    }
-                    if callerPlays {
-                        divider
-                        playerRow(symbol: "checkmark", title: String(localized: "games.seat.you"),
-                                  subtitle: GameText.status(.ACCEPTED))
-                    }
-                    // Those the server counts and does not name to this viewer.
-                    let unnamed = others - named.count - (callerPlays ? 1 : 0)
-                    if unnamed > 0 {
-                        divider
-                        playerRow(symbol: "person.2.fill",
-                                  title: String(localized: "games.detail.others \(unnamed)"))
-                    }
-                    if game.spotsLeft > 0 {
-                        divider
-                        playerRow(symbol: "plus", title: String(localized: "games.card.free \(game.spotsLeft)"), wanted: true)
-                    }
+                }
+                if callerPlays {
+                    divider
+                    playerRow(symbol: "checkmark", title: String(localized: "games.seat.you"),
+                              subtitle: GameText.status(.ACCEPTED))
+                }
+                // Those the server counts and does not name to this viewer.
+                let unnamed = others - named.count - (callerPlays ? 1 : 0)
+                if unnamed > 0 {
+                    divider
+                    playerRow(symbol: "person.2.fill",
+                              title: String(localized: "games.detail.others \(unnamed)"))
+                }
+                if game.spotsLeft > 0 {
+                    divider
+                    playerRow(symbol: "plus", title: String(localized: "games.card.free \(game.spotsLeft)"), wanted: true)
                 }
             }
+        }
+    }
+
+    // ─── Отбор А / Отбор Б (projectZ#796) ─────────────────────────────
+
+    /// The two halves: who is on each and the free places; «Смени страната»
+    /// for the viewer's own seat; the booker's menu on everybody else. To a
+    /// viewer the server does not name the players to, the counts.
+    private func sides(_ halves: GameHalves) -> some View {
+        BrandContentCard {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                if !halves.named {
+                    organiserRow
+                    divider
+                }
+                // Players change only until the start (`BOOKING_PLAYERS_CLOSED`).
+                let movable = game.startTs > .now
+                half(halves.a, of: halves, movable: movable)
+                divider
+                half(halves.b, of: halves, movable: movable)
+                if halves.either, halves.spotsLeft > 0 {
+                    Text(String(localized: "games.sides.either \(halves.spotsLeft)"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                if movable { switchControl(halves) }
+                if let sidesProblem {
+                    Label(sidesProblem, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func half(_ half: GameHalves.Half, of halves: GameHalves, movable: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(GameText.sideName(half.side))
+                    .font(Theme.Typography.rowTitle)
+                Spacer()
+                Text(String(localized: "games.players \(half.taken) \(half.limit)"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            // One heading says the half's name, its count and its free
+            // places, so a half without named players is still announced.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(GameText.halfSpoken(halves, half.side))
+            .accessibilityAddTraits(.isHeader)
+            ForEach(half.players.indices, id: \.self) { i in
+                sidePlayer(half.players[i], on: half.side, of: halves, movable: movable)
+            }
+            if let free = halves.freeShown(half.side), free > 0 {
+                playerRow(symbol: "plus", title: String(localized: "games.card.free \(free)"), wanted: true)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func sidePlayer(_ p: GameHalves.Player, on side: GameHalves.Side, of halves: GameHalves, movable: Bool) -> some View {
+        let name = p.isYou
+            ? String(localized: "games.seat.you")
+            : p.firstName ?? String(localized: "games.organiserUnknown")
+        let actions = movable ? halves.bookerActions(for: p) : []
+        return HStack(spacing: Theme.Spacing.s) {
+            playerRow(
+                initial: p.isYou ? nil : p.firstName?.first,
+                symbol: p.isYou ? "checkmark" : "person.fill",
+                title: name,
+                subtitle: p.isBooker
+                    ? organiserLine
+                    : p.level.map { String(localized: "games.detail.level \(StatsText.level($0))") }
+            )
+            // Each player says their half.
+            .accessibilityValue(GameText.sideName(side))
+            Spacer(minLength: 0)
+            if !actions.isEmpty {
+                Menu {
+                    ForEach(actions.indices, id: \.self) { i in
+                        let action = actions[i]
+                        Button(GameText.sideAction(action)) {
+                            if let request = action.request { Task { await move(request) } }
+                        }
+                        .disabled(action.request == nil)
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .frame(minWidth: Theme.minTarget, minHeight: Theme.minTarget)
+                        .contentShape(.rect)
+                }
+                .disabled(busy)
+                .accessibilityLabel(String(localized: "games.sides.menu \(name)"))
+            }
+        }
+    }
+
+    /// «Смени страната» while the other half has room; said when it has none.
+    @ViewBuilder private func switchControl(_ halves: GameHalves) -> some View {
+        switch halves.switchOffer {
+        case .can(let to)?:
+            Button(String(localized: "games.sides.switch")) {
+                Task { await move(GameHalves.switchRequest(to: to)) }
+            }
+            .buttonStyle(.brandSecondary)
+            .disabled(busy)
+            .accessibilityHint(GameText.moveTo(to))
+        case .full?:
+            Text(String(localized: "games.sides.switchFull"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        case nil:
+            EmptyView()
+        }
+    }
+
+    /// `PUT /games/{id}/side`: the game answered with the halves as they are
+    /// now. Refused, the screen reads them again, so it shows what stopped it.
+    private func move(_ request: Components.Schemas.MoveSideRequest) async {
+        guard let client = await session.client() else { return }
+        busy = true
+        sidesProblem = nil
+        defer { busy = false }
+        do {
+            let response = try await client.moveGameSide(path: .init(id: game.id), body: .json(request))
+            if case .ok(let ok) = response {
+                game = try ok.body.json.data
+                // A football lineup moves with its halves (projectZ#750).
+                if lineup != nil { await loadLineup() }
+                await changed()
+            } else {
+                sidesProblem = GameText.sideError(apiErrorCode(response))
+                await reload()
+            }
+        } catch {
+            sidesProblem = GameText.sideError(nil)
         }
     }
 
